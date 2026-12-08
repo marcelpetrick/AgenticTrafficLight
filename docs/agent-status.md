@@ -89,7 +89,7 @@ The monitor prints its Semantic Version at startup and with `--version`.
 It adds the color counts at the end of each status line.
 
 ```text
-Cleware agent monitor 0.3.1
+Cleware agent monitor 0.6.0
 red+yellow claude=blocked claude-dmo=waiting codex=running codex-dmo=idle shown=red:1,red+yellow:1,yellow:0,green:2,off:0
 ```
 
@@ -99,7 +99,7 @@ The first successful write after a detected USB failure starts a new period.
 Counts reset when you start the monitor. They omit the switch-off during shutdown.
 A dry run labels the calculated counts `planned`.
 
-Use the [udev setup](../README.md#setup-and-use) for USB access after replug.
+Use the [udev setup](../README.md#quick-start) for USB access after replug.
 
 ## Color and source rules
 

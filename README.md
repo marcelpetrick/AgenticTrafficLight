@@ -1,4 +1,4 @@
-# Agentic Traffic Light
+# Agentic Traffic Light 🚦
 
 [![Pipeline status](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
@@ -6,7 +6,7 @@
 [![Coverage: 100% lines and branches](https://img.shields.io/badge/coverage-100%25%20lines%20%26%20branches-brightgreen)](docs/requirements.md#ci-and-release-decisions)
 [![Mutants: all killed](https://img.shields.io/badge/mutants-all%20killed-brightgreen)](tools/mutation_check.py)
 [![Python 3.14.10](https://img.shields.io/badge/python-3.14.10-3776AB?logo=python&logoColor=white)](.python-version)
-[![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#setup-and-use)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#quick-start)
 [![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
 [![Linter: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64)](https://github.com/astral-sh/ruff)
 [![Conventional Commits](https://img.shields.io/badge/commits-conventional-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
@@ -16,132 +16,135 @@
 
 Illustration from the blog post [USB Traffic Light for the agent fleet](https://marcelpetrick.bplaced.net/wp_solutionsnotcode/?p=2351).
 
-Show the state of your local Claude and Codex agents on a Cleware USB-Ampel traffic light.
-Control the light on Linux from Python. The light has red, yellow and green channels.
+See at a glance what your AI coding agents need from you.
+The agent monitor works with **Claude Code** and **OpenAI Codex**, side by side.
+It watches every local session of both, in two profiles each (for example a private and a work account), and shows their combined state on a Cleware USB-Ampel traffic light on your desk.
+You look up from other work and know whether an agent is blocked, waits for an answer, or still works.
 
-## Hardware and firmware
+## What the colors mean
 
-| Item | Finding |
-| --- | --- |
-| USB identity | Cleware GmbH USB-Ampel, vendor `0d50`, product `0008`. |
-| USB release | `bcdDevice = 0x0080`, shown as `0.80` by `lsusb`. |
-| USB interface | Low speed at 1.5 Mbit/s. HID 1.11, interface 0. Linux uses `usbhid` and `hid-generic`. |
-| Endpoints | Interrupt IN `0x81` and OUT `0x02`. Each advertises an 8-byte maximum packet and a 10 ms interval. |
-| Reports | Vendor-defined, with 6 input bytes and 3 output bytes. Reports have no report ID. |
-| Power | The attached unit reports bus power and a 100 mA maximum in its descriptor. Cleware lists up to 440 mA for the product. Actual current was not measured. |
-| Controller | Likely Cypress CY7C63813 enCoRe II. It has an M8C core, 8 KiB of flash and 256 bytes of RAM. The chip marking and package remain unverified. |
+| Light | Meaning | What to do |
+| --- | --- | --- |
+| Red, steady | An agent is blocked: a system error, a blocked Codex goal, or a used-up quota or spend limit. | Open the blocked session and fix the cause. |
+| Yellow, blinking | An agent waits for your answer or approval. | Answer the question or approve the step. |
+| Red and blinking yellow | One agent is blocked and another waits for you. | Answer the waiting agent, then fix the blocker. |
+| Green | At least one agent works, and none is blocked or waiting. | Nothing. Let them work. |
+| Off | All agents are idle, no session runs, or a profile cannot be read. | Start new work, or check the monitor output for `unavailable`. |
 
-The USB descriptor presents `63813` as the serial string. Cleware's Linux source treats it as a controller marker.
-The source assigns hardware revision 13 and reads the unit's actual serial from device memory.
-The controller part is an inference from that marker and the Cypress part number.
-The available sources give host software and a controller data sheet. The device firmware image and PCB schematic remain unknown.
-[Cleware Linux sources](https://www.cleware.info/downloads/Linux_Ubuntu.zip) ·
-[Infineon controller data sheet](https://www.infineon.com/assets/row/public/documents/30/49/infineon-cy7c63310-cy7c638xx-encore-ii-low-speed-usb-peripheral-controller-datasheet-en.pdf)
+Red wins over green and off. Yellow blinks beside red, so a question is never hidden. The light changes within about five seconds.
 
-The standard shop model is article 37-1. Cleware lists a 40 × 90 × 23 mm IP30 indoor housing and a range of −20 to +80 °C.
-Cleware describes seven LEDs of about 200 mcd each in each color area.
-The shop offers cable length and splash protection options. The USB descriptors do not identify the fitted options.
-[Shop product page](https://www.cleware-shop.de/USB-Ampel-EN) ·
-[Cleware hardware description](https://www.cleware.info/data/usbampel_E.html)
+## Quick start
 
-## What the light can do
+You need Linux, Python 3.14, the light on a USB port, and Claude Code, Codex or both. The monitor skips a profile folder that does not exist.
+The monitor never starts by itself, also not after a reboot. You start it when you want it.
 
-| Function | Evidence |
-| --- | --- |
-| Show red, yellow or green | Cleware documents three independent channels. |
-| Show two colors together | Cleware shows red and yellow together in the device manual. The Python command sends one report per channel. |
-| Switch all channels off | Cleware provides a command to clear all channels. |
-| Flash a channel | Cleware documents states 16, 17 and 18 for firmware version 104 or later. The attached unit (`0x0080`) shows steady light for them, so `flash` blinks in software. |
-| Report switch state | Cleware's API defines `GetSwitch`. This reports the logical switch state. |
-| Run as USB-WatchLight | Cleware documents a heartbeat mode for supported firmware. It shows one color at a time and starts at red. |
-
-[Device manual](https://www.cleware.info/downloads/english/devices.pdf) ·
-[Cleware API](https://www.cleware.info/data/API_E.pdf) ·
-[Cleware command FAQ](https://www.cleware-shop.de/FAQs/en)
-
-The attached light reported red, yellow, green, off, and red plus yellow during live tests.
-On 2026-12-04 the hardware flash states gave steady light at 0.5 s and 2 s. The software blink passed the same test.
-
-## USB control
-
-Write `00 channel state` as three bytes to interrupt endpoint `0x02`.
-Use channel `0x10` for red, `0x11` for yellow and `0x12` for green.
-Use state `0` for off and `1` for steady on.
-Add a zero report ID byte at the start when you use Linux hidraw.
-For example, send `00 00 10 01` to hidraw to turn red on.
-[Cleware Linux sources](https://www.cleware.info/downloads/Linux_Ubuntu.zip) ·
-[Linux hidraw documentation](https://docs.kernel.org/7.0/hid/hidraw.html)
-
-## Cleware software
-
-| Tool | Use |
-| --- | --- |
-| ClewareControl | Windows interface for timers, sensor actions, device configuration and remote display. |
-| USBampel / USBtrafficLight | Small Windows interface for manual control. |
-| USBswitchCMD | Command-line control. The Linux package provides `USBswitchCmd` with source and example programs. |
-| USBaccess | Windows DLL and Linux C and C++ source for integration. Cleware also provides LabVIEW samples. |
-
-[Cleware downloads](https://www.cleware-shop.de/Software-E) ·
-[Cleware Linux downloads](https://www.cleware-shop.de/Software-E/Linux)
-
-The official Linux CLI built on Manjaro. It prints usage with `./USBswitchCmd -h`.
-Its source uses the older `/dev/usb/hiddev*` interface.
-Use `./USBswitchCmd -l` to list the available devices once you have access to that interface.
-With one accessible light, use `./USBswitchCmd r y` for red and yellow or `./USBswitchCmd o` for all off.
-
-## Setup and use
-
-Linux with Python 3.14 is the supported target. The program uses only the standard library.
-Run the commands from the repository root.
-
-![Terminal output from the Python command help](docs/cli-help.png)
-
-1. Check that Linux sees the light.
+1. Check that Linux sees the light. Look for `Cleware GmbH USB-Ampel` in the output.
 
    ```sh
    lsusb -d 0d50:0008
    ```
 
-2. Install the udev rule once.
+2. Install the udev rule once, so your login can write to the light. Then unplug the light and plug it in again.
 
    ```sh
    sudo install -m 0644 udev/70-cleware-ampel.rules /etc/udev/rules.d/70-cleware-ampel.rules
    sudo udevadm control --reload-rules
    ```
 
-   Unplug the light and plug it in again. The active local login gets access after each replug or reboot.
-   Check for an entry with your account and `rw-` in the output of `getfacl`.
+   Check the access. Look for your account with `rw-` in the output.
 
    ```sh
    getfacl /dev/input/by-id/usb-Cleware_GmbH_USB-Ampel_63813-hidraw
    ```
 
-3. Cycle through all three colors. Each stays on for one second. The cycle ends with all lights off.
+3. Install the monitor's one dependency from a clone or an unpacked [release](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest).
+
+   ```sh
+   python3 -m venv .venv
+   .venv/bin/python -m pip install -r requirements-monitor.txt
+   ```
+
+4. Check what the monitor sees, without touching the light.
+
+   ```sh
+   .venv/bin/python agent_status.py --once --dry-run
+   ```
+
+5. Start the monitor. Press Ctrl+C to stop it. It switches the light off when it stops.
+
+   ```sh
+   .venv/bin/python agent_status.py
+   ```
+
+## Reading the output
+
+The monitor prints its version, then one line each time the state changes. Example output over a few minutes:
+
+```text
+Cleware agent monitor 0.6.0
+green claude=idle,running,running claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:0,green:1,off:0
+yellow claude=idle,running,waiting claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:1,green:1,off:0
+red+yellow claude=blocked,waiting claude-dmo=idle codex=running codex-dmo=idle shown=red:0,red+yellow:1,yellow:1,green:1,off:0
+off claude=idle claude-dmo=idle codex=idle codex-dmo=idle usb=busy shown=red:0,red+yellow:1,yellow:1,green:1,off:0
+```
+
+Read each line from left to right:
+
+| Part | Example | Meaning |
+| --- | --- | --- |
+| Color | `yellow` | What the light shows now: `red`, `red+yellow`, `yellow`, `green` or `off`. |
+| Profile | `claude=idle,running,waiting` | One entry per session in that profile, sorted. `claude` and `claude-dmo` are Claude Code profiles, `codex` and `codex-dmo` are Codex profiles. A profile without sessions shows `idle`. |
+| USB note | `usb=busy` | Only when the write failed. `busy`: a `traffic_light.py` command holds the light. `unavailable`: the light is unplugged or not accessible. |
+| Counts | `shown=red:0,...,green:1` | How often each color started since the monitor started. A dry run says `planned=` instead. |
+
+### Session states
+
+| State | Claude Code | Codex | Light |
+| --- | --- | --- | --- |
+| `blocked` | The session failed or is blocked, or the account quota is used up. | A thread hit a system error, its goal is blocked or over budget, or the account reached its quota or spend control. | Red |
+| `waiting` | The session waits for your reply. | A thread waits for your approval or input. | Yellow, blinking |
+| `running` | The session works. | A thread is active. | Green |
+| `idle` | The session finished its turn or stopped. | A thread is idle or not loaded. A failed sub-agent also counts as idle, because its parent handles it. | Off |
+| `unavailable` | The CLI call failed or returned bad data. | The socket or a thread read failed. | Off, unless another session sets a color |
+
+## What the monitor watches
+
+| Source | How the monitor reads it |
+| --- | --- |
+| Claude profiles `~/.claude` and `~/.claude-dmo` | `claude agents --json` for each profile. |
+| Claude quota | The `abtop-rate-limits.json` cache in each profile, written by the separate tool abtop. Without it, a Claude quota limit does not turn the light red. |
+| Codex profiles `~/.codex` and `~/.codex-dmo` | The local App Server socket: loaded threads, goals and, once a minute, the quota. A failed sub-agent does not turn the light red. |
+
+The monitor reads all profiles at the same time every five seconds. It writes only to the light.
+See [agent status](docs/agent-status.md) for the full color rules, detached start, released versions and options such as `--usb-port`.
+
+## Control the light by hand
+
+`traffic_light.py` sets the light directly. It uses only the Python standard library.
+While a `flash` or `cycle` command runs, the monitor skips its writes and prints `usb=busy`.
+
+![Terminal output from the Python command help](docs/cli-help.png)
+
+1. Cycle through all three colors. Each stays on for one second. The cycle ends with all lights off.
 
    ```sh
    python3 traffic_light.py cycle
    ```
 
-4. Set a color or a combination.
+2. Set a color or a combination.
 
    ```sh
    python3 traffic_light.py set green
    python3 traffic_light.py set red yellow
-   python3 traffic_light.py set red yellow green
    python3 traffic_light.py flash 0.5 yellow --count 10
    python3 traffic_light.py off
    ```
 
-Use `set` to replace the full light state. It switches off any color you do not name.
-Use `flash` with an interval of `0.5`, `1` or `2` seconds. Each color stays on for the interval, then off for the interval.
-`flash` runs until you press Ctrl+C, or for the number of blinks in `--count`. It ends with all lights off.
-Each command holds an exclusive lock on the light until it ends. While `flash` or `cycle` runs, the monitor skips its writes and prints `usb=busy`.
-After the command ends, or after `set` and `off`, the monitor sets its own color within five seconds.
-The program sends changes in separate reports, one per channel.
-The channel changes can therefore take effect at slightly different times.
-If you connect more than one light, use `--usb-serial` when the USB descriptor strings differ.
-If the strings match, use `--usb-port` with the physical port path, for example `3-2.1.4`.
-Use `udevadm info -q path -n /dev/hidraw9` to see a node's USB path. Use the node name for your light.
+`set` replaces the full light state and switches off any color you do not name.
+`flash` takes an interval of `0.5`, `1` or `2` seconds and blinks until Ctrl+C or `--count` blinks. It ends with all lights off.
+After `set` or `off`, a running monitor sets its own color again within five seconds.
+With more than one light, select one with `--usb-serial`, or with `--usb-port` (for example `3-2.1.4`) when the serials match.
+Use `udevadm info -q path -n /dev/hidraw9` to see a node's USB port path.
 
 ### Temporary access
 
@@ -162,12 +165,10 @@ with open_device("63813") as device:
 
 Use `open_device` to hold the same lock as the CLI. Pass `wait=` in seconds to fail with `LightBusyError` instead of waiting for another holder.
 
-## Monitor Claude and Codex agents
+## Hardware
 
-Run the optional Python monitor to show the combined state of Claude, Claude DMO, Codex and Codex DMO.
-Red stays steady for a blocker. Yellow blinks when an agent waits for you, also beside red.
-The monitor prints its version at startup and keeps color counts for the current run.
-See [agent status](docs/agent-status.md) for installation, color priority and coverage.
+The light is a Cleware USB-Ampel (`0d50:0008`) with red, yellow and green channels.
+[Hardware and USB protocol](docs/hardware.md) records the device details, the report format and Cleware's own software.
 
 ## Build and test
 
