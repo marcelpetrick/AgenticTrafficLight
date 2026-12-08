@@ -69,6 +69,13 @@ git ls-files -z -- '*.sh' | xargs -0 "$shellcheck"
 "$actionlint" .github/workflows/*.yml
 # udevadm comes from the host. It needs systemd 254 or later.
 udevadm verify udev/70-cleware-ampel.rules
+# Source and config files carry the license tag. JSON, .python-version,
+# Markdown, images and LICENSE cannot or need not carry it.
+missing_spdx="$(git ls-files -- '*.py' '*.sh' '*.yml' '*.toml' '*.txt' '*.rules' .gitignore .yamllint \
+  | while read -r file; do
+      grep -q 'SPDX-License-Identifier: GPL-3.0-or-later' < <(head -3 "$file") || echo "$file"
+    done)"
+[ -z "$missing_spdx" ] || { echo "Missing SPDX header: $missing_spdx" >&2; exit 1; }
 # The README badges state checked facts. Keep the Python badge in step.
 grep --quiet --fixed-strings "badge/python-$PYTHON_VERSION-" README.md \
   || { echo "The README Python badge does not show $PYTHON_VERSION." >&2; exit 1; }
