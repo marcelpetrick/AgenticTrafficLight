@@ -34,7 +34,7 @@ ruff check "${PYTHON_SOURCES[@]}"
 black --check "${PYTHON_SOURCES[@]}"
 pymarkdown --config .pymarkdown.json scan "${MARKDOWN[@]}"
 yamllint --strict .github .yamllint
-shellcheck localPipeline.sh
+git ls-files -z -- '*.sh' | xargs -0 shellcheck
 udevadm verify udev/70-cleware-ampel.rules
 
 step "Workflow checks"
