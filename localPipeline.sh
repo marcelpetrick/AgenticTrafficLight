@@ -3,6 +3,7 @@
 # Run every install, lint, test, coverage, mutation and release check.
 # CI runs this same script. It stops at the first failure.
 set -euo pipefail
+shopt -s inherit_errexit
 cd "$(dirname "$0")"
 
 PYTHON="${PYTHON:-python3}"
@@ -31,16 +32,24 @@ fi
 export PATH="$PWD/.venv/bin:$PATH"
 
 step "Fetch the pinned binary tools"
-# fetch_tool NAME URL SHA256 MEMBER: download once into .cache and check the checksum.
+# fetch_tool VAR NAME URL SHA256 MEMBER: download once into .cache, check the
+# checksum before unpacking, and store the tool path in VAR. It runs in this
+# shell, not in $(...), so a failed check stops the script.
 fetch_tool() {
-  local dir=".cache/$1"
-  if [ ! -x "$dir/$(basename "$4")" ]; then
+  local dir=".cache/$2" tool
+  tool="$PWD/$dir/$(basename "$5")"
+  if [ ! -x "$tool" ]; then
+    rm -rf "$dir"
     mkdir -p "$dir"
-    curl --fail --silent --show-error --location "$2" --output "$dir/archive.tar.gz"
-    printf '%s  %s\n' "$3" "$dir/archive.tar.gz" | sha256sum --check --quiet
-    tar -xzf "$dir/archive.tar.gz" -C "$dir" --strip-components="$(tr -cd / <<<"$4" | wc -c)" "$4"
+    curl --fail --silent --show-error --location "$3" --output "$dir/archive.tar.gz"
+    if ! printf '%s  %s\n' "$4" "$dir/archive.tar.gz" | sha256sum --check --quiet; then
+      rm -rf "$dir"
+      echo "Checksum mismatch for $2." >&2
+      exit 1
+    fi
+    tar -xzf "$dir/archive.tar.gz" -C "$dir" --strip-components="$(tr -cd / <<<"$5" | wc -c)" "$5"
   fi
-  printf '%s\n' "$PWD/$dir/$(basename "$4")"
+  printf -v "$1" '%s' "$tool"
 }
 case "$(uname -m)" in
   x86_64)
@@ -53,12 +62,13 @@ case "$(uname -m)" in
     shellcheck_sha256=67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed ;;
   *) echo "No pinned actionlint or ShellCheck build for $(uname -m)." >&2; exit 1 ;;
 esac
-actionlint="$(fetch_tool "actionlint-$ACTIONLINT_VERSION-$actionlint_arch" \
+actionlint="" shellcheck=""
+fetch_tool actionlint "actionlint-$ACTIONLINT_VERSION-$actionlint_arch" \
   "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_$actionlint_arch.tar.gz" \
-  "$actionlint_sha256" actionlint)"
-shellcheck="$(fetch_tool "shellcheck-$SHELLCHECK_VERSION-$shellcheck_arch" \
+  "$actionlint_sha256" actionlint
+fetch_tool shellcheck "shellcheck-$SHELLCHECK_VERSION-$shellcheck_arch" \
   "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.$shellcheck_arch.tar.gz" \
-  "$shellcheck_sha256" "shellcheck-v$SHELLCHECK_VERSION/shellcheck")"
+  "$shellcheck_sha256" "shellcheck-v$SHELLCHECK_VERSION/shellcheck"
 
 step "Lint and format checks"
 ruff check "${PYTHON_SOURCES[@]}"
