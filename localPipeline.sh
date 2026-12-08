@@ -36,6 +36,9 @@ pymarkdown --config .pymarkdown.json scan "${MARKDOWN[@]}"
 yamllint --strict .github .yamllint
 git ls-files -z -- '*.sh' | xargs -0 shellcheck
 udevadm verify udev/70-cleware-ampel.rules
+# The README badges state checked facts. Keep the Python badge in step.
+grep --quiet --fixed-strings "badge/python-$PYTHON_VERSION-" README.md \
+  || { echo "The README Python badge does not show $PYTHON_VERSION." >&2; exit 1; }
 
 step "Workflow checks"
 case "$(uname -m)" in

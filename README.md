@@ -3,6 +3,14 @@
 [![Pipeline status](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
+[![Coverage: 100% lines and branches](https://img.shields.io/badge/coverage-100%25%20lines%20%26%20branches-brightgreen)](docs/requirements.md#ci-and-release-decisions)
+[![Mutants: all killed](https://img.shields.io/badge/mutants-all%20killed-brightgreen)](tools/mutation_check.py)
+[![Python 3.14.10](https://img.shields.io/badge/python-3.14.10-3776AB?logo=python&logoColor=white)](.python-version)
+[![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#setup-and-use)
+[![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
+[![Linter: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64)](https://github.com/astral-sh/ruff)
+[![Conventional Commits](https://img.shields.io/badge/commits-conventional-FE5196?logo=conventionalcommits&logoColor=white)](https://www.conventionalcommits.org/)
+[![Last commit](https://img.shields.io/github/last-commit/marcelpetrick/AgenticTrafficLight)](https://github.com/marcelpetrick/AgenticTrafficLight/commits/master)
 
 ![A USB traffic light beside a monitor that prints the agent monitor log](docs/agentic-traffic-light.jpg)
 
