@@ -137,6 +137,58 @@ class ReleaseArchiveTest(unittest.TestCase):
                 ):
                     build_release.monitor_dependencies()
 
+    def tagged_history(self, directory, version):
+        """Two commits: v1.0.0 and v1.2.0 tag the first, HEAD is the second."""
+        root = self.release_root(directory, version=version)
+        for name in ("traffic_light.py", "README.md", "LICENSE"):
+            (root / name).touch()
+        self.git(root, "init", "--quiet")
+        self.git(root, "add", ".")
+        self.commit(root, "feat(usb): first release")
+        self.git(root, "tag", "v1.0.0")
+        self.git(root, "tag", "v1.2.0")
+        (root / "README.md").write_text("Changed.\n", encoding="utf-8")
+        self.git(root, "add", "README.md")
+        self.commit(root, "fix(usb): next release")
+        return root
+
+    def test_a_release_must_be_newer_than_every_previous_release(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.tagged_history(directory, "1.1.0")
+            with (
+                patch.object(build_release, "ROOT", root),
+                self.assertRaisesRegex(ValueError, "must be newer than v1.2.0"),
+            ):
+                build_release.build_release("v1.1.0", root / "dist", release=True)
+            # A pipeline build of the same version is fine before the bump.
+            with patch.object(build_release, "ROOT", root):
+                build_release.build_release("v1.1.0", root / "dist")
+
+    def test_a_release_tag_must_point_at_the_built_commit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.tagged_history(directory, "1.2.0")
+            with (
+                patch.object(build_release, "ROOT", root),
+                self.assertRaisesRegex(
+                    ValueError, "v1.2.0 already tags another commit"
+                ),
+            ):
+                build_release.build_release("v1.2.0", root / "dist", release=True)
+            self.git(root, "tag", "v1.3.0")
+            (root / "agent_status.py").write_text(
+                '__version__ = "1.3.0"\n', encoding="utf-8"
+            )
+            with patch.object(build_release, "ROOT", root):
+                build_release.build_release("v1.3.0", root / "dist", release=True)
+
+    def test_sbom_ids_use_only_allowed_characters(self):
+        self.assertEqual(
+            build_release.spdx_id("typing_extensions"), "SPDXRef-typing-extensions"
+        )
+        self.assertEqual(
+            build_release.spdx_id("zope.interface"), "SPDXRef-zope.interface"
+        )
+
     def commit(self, root, message):
         self.git(
             root,

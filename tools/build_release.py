@@ -52,11 +52,36 @@ def monitor_dependencies():
     return dependencies
 
 
-def build_release(tag, output):
+def spdx_id(name):
+    """Return an SPDX element ID. IDs allow only letters, digits, dots and dashes."""
+    return "SPDXRef-" + re.sub(r"[^A-Za-z0-9.-]", "-", name)
+
+
+def semver(tag):
+    return tuple(int(part) for part in tag[1:].split("."))
+
+
+def check_release(tag):
+    """A release tag must be new and must tag the commit that is built."""
+    previous = [
+        candidate
+        for candidate in git("tag", "--merged", "HEAD").splitlines()
+        if candidate != tag and SEMVER.fullmatch(candidate)
+    ]
+    if previous and semver(tag) <= semver(newest := max(previous, key=semver)):
+        raise ValueError(f"Tag {tag} must be newer than {newest}")
+    tagged = git("tag", "--list", tag)
+    if tagged and git("rev-parse", f"{tag}^{{commit}}") != git("rev-parse", "HEAD"):
+        raise ValueError(f"Tag {tag} already tags another commit")
+
+
+def build_release(tag, output, release=False):
     if not SEMVER.fullmatch(tag):
         raise ValueError("Use a release tag such as v1.2.3")
     if tag != (version := default_tag()):
         raise ValueError(f"Tag {tag} does not match version {version[1:]}")
+    if release:
+        check_release(tag)
     name = f"cleware-traffic-light-{tag}-linux"
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"{name}.tar.gz"
@@ -117,7 +142,7 @@ def build_release(tag, output):
             },
             *(
                 {
-                    "SPDXID": f"SPDXRef-{name}",
+                    "SPDXID": spdx_id(name),
                     "name": name,
                     "versionInfo": version,
                     "downloadLocation": f"https://pypi.org/project/{name}/",
@@ -131,7 +156,7 @@ def build_release(tag, output):
         ],
         "relationships": [
             {
-                "spdxElementId": f"SPDXRef-{name}",
+                "spdxElementId": spdx_id(name),
                 "relationshipType": "OPTIONAL_DEPENDENCY_OF",
                 "relatedSpdxElement": "SPDXRef-Package",
             }
@@ -191,4 +216,7 @@ if __name__ == "__main__":
     )
     parser.add_argument("--output", default=ROOT / "dist", type=Path)
     args = parser.parse_args()
-    smoke_test(build_release(args.tag or default_tag(), args.output))
+    # An explicit tag is a release. Without one, build the current version as a check.
+    smoke_test(
+        build_release(args.tag or default_tag(), args.output, release=bool(args.tag))
+    )

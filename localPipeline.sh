@@ -103,7 +103,8 @@ python tools/mutation_check.py
 
 step "Build and check the release archive"
 rm -rf dist
-python tools/build_release.py
+# RELEASE_TAG makes this a release build. CI sets it for tag pushes.
+python tools/build_release.py ${RELEASE_TAG:+"$RELEASE_TAG"}
 (cd dist && sha256sum --check SHA256SUMS)
 
 step "All checks passed"
