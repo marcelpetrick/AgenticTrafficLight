@@ -8,7 +8,6 @@ cd "$(dirname "$0")"
 PYTHON="${PYTHON:-python3}"
 PYTHON_VERSION="$(cat .python-version)"
 ACTIONLINT_VERSION=1.7.12
-ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 MARKDOWN=(README.md AGENTS.md PLAN.md docs)
 PYTHON_SOURCES=(traffic_light.py agent_status.py tests tools)
 
@@ -39,13 +38,20 @@ shellcheck localPipeline.sh
 udevadm verify udev/70-cleware-ampel.rules
 
 step "Workflow checks"
-tools_dir=".cache/actionlint-$ACTIONLINT_VERSION"
+case "$(uname -m)" in
+  x86_64) actionlint_arch=amd64
+    actionlint_sha256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 ;;
+  aarch64 | arm64) actionlint_arch=arm64
+    actionlint_sha256=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 ;;
+  *) echo "No pinned actionlint build for $(uname -m)." >&2; exit 1 ;;
+esac
+tools_dir=".cache/actionlint-$ACTIONLINT_VERSION-$actionlint_arch"
 if [ ! -x "$tools_dir/actionlint" ]; then
   mkdir -p "$tools_dir"
   curl --fail --silent --show-error --location \
-    "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+    "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_$actionlint_arch.tar.gz" \
     --output "$tools_dir/actionlint.tar.gz"
-  printf '%s  %s\n' "$ACTIONLINT_SHA256" "$tools_dir/actionlint.tar.gz" | sha256sum --check --quiet
+  printf '%s  %s\n' "$actionlint_sha256" "$tools_dir/actionlint.tar.gz" | sha256sum --check --quiet
   tar -xzf "$tools_dir/actionlint.tar.gz" -C "$tools_dir" actionlint
 fi
 "$tools_dir/actionlint" .github/workflows/*.yml
