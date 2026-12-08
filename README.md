@@ -171,29 +171,17 @@ See [agent status](docs/agent-status.md) for installation, color priority and co
 
 ## Build and test
 
-Run `./localPipeline.sh` from a clean clone. You need Python 3.14.10, Git, curl, ShellCheck and systemd `udevadm`.
-The script installs the pinned tools in `.venv` and stops at the first failure. It prints `All checks passed` at the end.
-The script runs these steps:
+Run `./localPipeline.sh` from a clean clone. It stops at the first failure and prints `==> All checks passed` at the end.
+You need Python 3.14.10 (see `.python-version`), Git, curl, tar and systemd 254 or later for `udevadm verify`.
+Set `PYTHON` when `python3` is another version, for example `PYTHON=python3.14 ./localPipeline.sh`.
+No secrets are needed. The script runs these steps in order. [localPipeline.sh](localPipeline.sh) is the reference.
 
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install --only-binary=:all: -r requirements-dev.txt
-ruff check traffic_light.py agent_status.py tests tools
-black --check traffic_light.py agent_status.py tests tools
-pymarkdown --config .pymarkdown.json scan README.md docs
-yamllint --strict .github .yamllint
-shellcheck localPipeline.sh
-udevadm verify udev/70-cleware-ampel.rules
-coverage erase
-coverage run --append -m unittest discover -s tests
-coverage run --append traffic_light.py --help
-coverage run --append agent_status.py --help
-coverage json -o - | python tools/check_coverage.py
-python tools/mutation_check.py
-python tools/build_release.py
-(cd dist && sha256sum --check SHA256SUMS)
-```
+1. Check the Python version. Build `.venv` with the pinned tools when `.python-version` or a requirements file changes. Delete `.venv` to force a rebuild.
+2. Fetch actionlint and ShellCheck into `.cache` and check their SHA-256 sums.
+3. Lint and format: Ruff, Black, PyMarkdown, yamllint, ShellCheck on every tracked `*.sh`, actionlint, `udevadm verify` and the README Python badge.
+4. Run the tests under coverage. The gate needs 100 % of lines and 100 % of branches.
+5. Run the mutation check. Every mutant must fail the tests.
+6. Build the release archive and check its checksums.
 
 The tests check reports without a USB device. The release build runs the packaged command and checks the missing-device error.
 The build writes a Linux source archive, SHA-256 checksums, an SPDX SBOM and a changelog in `dist/`.
