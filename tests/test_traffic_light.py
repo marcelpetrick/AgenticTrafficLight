@@ -141,6 +141,9 @@ class CommandsTest(unittest.TestCase):
         self.add_device("another")
         self.check_cli_error("Multiple Cleware", "off")
         self.check_cli_error("invalid choice", "set", "blue", code=2)
+        self.check_cli_error(
+            "must be 0 or more", "flash", "1", "red", "--count", "-3", code=2
+        )
 
     def test_identical_descriptor_serials_require_a_usb_port(self):
         other = self.add_device("63813", port="1-2")

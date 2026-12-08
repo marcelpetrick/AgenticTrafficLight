@@ -89,6 +89,13 @@ def flash(device, colors, interval, count=0):
         set_lights(device, ())
 
 
+def blink_count(text):
+    count = int(text)
+    if count < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return count
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--usb-serial", help="USB descriptor serial string")
@@ -104,7 +111,10 @@ def main():
     )
     blink.add_argument("colors", nargs="+", choices=CHANNELS)
     blink.add_argument(
-        "--count", type=int, default=0, help="Stop after this many blinks (0: never)"
+        "--count",
+        type=blink_count,
+        default=0,
+        help="Stop after this many blinks (0: never)",
     )
 
     args = parser.parse_args()
