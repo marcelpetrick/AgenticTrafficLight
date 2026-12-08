@@ -4,6 +4,7 @@ import fcntl
 import io
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -186,6 +187,16 @@ class CommandsTest(unittest.TestCase):
                     light.open_device(wait=wait),
                 ):
                     pass
+
+    def test_open_device_waits_for_a_holder_that_finishes(self):
+        other = self.device.open("rb")
+        fcntl.flock(other, fcntl.LOCK_EX)
+        release = threading.Timer(0.05, other.close)
+        release.start()
+        self.addCleanup(release.cancel)
+        with light.open_device(wait=2) as device:
+            device.write(b"x")
+        self.assertTrue(other.closed)
 
     def test_device_permission_error(self):
         with patch.object(

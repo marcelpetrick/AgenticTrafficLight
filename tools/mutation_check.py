@@ -17,6 +17,11 @@ USB_MUTATIONS = (
     ("accept short writes", "!= len(report)", "< 0"),
     ("skip the device lock", "fcntl.flock(device, fcntl.LOCK_EX)", "pass"),
     (
+        "give up on the lock at once",
+        "deadline = time.monotonic() + wait",
+        "deadline = time.monotonic()",
+    ),
+    (
         "skip cycle cleanup",
         "            time.sleep(1)\n    finally:\n        set_lights(device, ())",
         "            time.sleep(1)\n    finally:\n        pass",
