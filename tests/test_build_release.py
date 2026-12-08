@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import re
 import subprocess
 import tarfile
 import tempfile
@@ -7,6 +8,15 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import build_release
+
+UDEV_STARTERS = re.compile(
+    r'TAG\+="systemd"|\bSYSTEMD_(?:USER_)?WANTS\b|\bPROGRAM\b|\bRUN\b|IMPORT\{program\}'
+)
+
+
+def starters_in_rule(text):
+    """Return the udev keys in text that start a program or a systemd unit."""
+    return UDEV_STARTERS.findall(text)
 
 
 class ReleaseArchiveTest(unittest.TestCase):
@@ -69,8 +79,29 @@ class ReleaseArchiveTest(unittest.TestCase):
             or "cron" in name
         ]
         self.assertEqual(autostart, [])
-        for rule in (root / "udev").glob("*.rules"):
-            self.assertNotIn("RUN", rule.read_text(encoding="utf-8"), rule.name)
+        rules = [name for name in tracked if name.endswith(".rules")]
+        self.assertEqual(rules, ["udev/70-cleware-ampel.rules"])
+        for name in rules:
+            text = (root / name).read_text(encoding="utf-8")
+            self.assertEqual(starters_in_rule(text), [], name)
+
+    def test_rule_check_finds_programs_and_units(self):
+        rule = (
+            'SUBSYSTEM=="hidraw", TAG+="systemd", '
+            'ENV{SYSTEMD_USER_WANTS}+="monitor.service", PROGRAM="/bin/x", '
+            'RUN+="/bin/y", IMPORT{program}="/bin/z"'
+        )
+        self.assertEqual(
+            starters_in_rule(rule),
+            [
+                'TAG+="systemd"',
+                "SYSTEMD_USER_WANTS",
+                "PROGRAM",
+                "RUN",
+                "IMPORT{program}",
+            ],
+        )
+        self.assertEqual(starters_in_rule('TAG+="uaccess"'), [])
 
     def test_changelog_starts_after_the_previous_release(self):
         with tempfile.TemporaryDirectory() as directory:
