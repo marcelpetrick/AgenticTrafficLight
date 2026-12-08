@@ -13,17 +13,17 @@ The attached light reports the requested steady channel states after the user gr
 
 ## Requirements
 
-| ID | Outcome | Decision and implementation | Acceptance check |
-| --- | --- | --- | --- |
-| USB-01 | Identify the hardware and describe what it can do. | Compare the USB descriptors with Cleware's Linux source and the controller data sheet. Record observed and inferred details in [README.md](../README.md). | Match the IDs and report sizes against the attached light. Check the controller claim against both sources. |
-| USB-02 | Change the light from Python. | Use the Python standard library and Linux hidraw to avoid a third-party runtime dependency. Implement steady colors, a color cycle, all off, and a software blink at 0.5, 1 and 2 seconds. | Check the reports for each operation with a fixture. Confirm changes with the attached light when the account can open its control port. |
-| USB-05 | Show the state of local agents. | Use the profile status interfaces and color priority in the [monitor work record](agent-status.md). | Verify mixed states and read back live USB output. |
-| USB-04 | Keep access after reboot and replug. | Install a udev rule for the USB-Ampel hidraw interface. Let systemd grant access to the active local login. | Verify the rule and simulate events for the light and an unrelated device. Replug after installation and check the account ACL. |
-| USB-03 | Keep tests, documentation and release checks in this repository. | Use Python unittest, Ruff, Black, coverage.py and pinned check tools. `localPipeline.sh` runs every check. The GitHub Actions workflow `ci.yml` calls it. | Run `./localPipeline.sh` from a clean clone. Check the release archive, checksum, SBOM and changelog. Record the hosted workflow status. |
-| USB-06 | Run the project as a standalone repository. | Source: owner request on 2026-12-08. Priority: high. Import the history from `codingWithGPT` and leave a link there. See [PLAN.md](../PLAN.md). | `git log` shows the imported commits. No file points to the monorepo path. The monorepo folder links here. |
+| ID | Source | Priority | Outcome | Decision and implementation | Acceptance check | Tests and evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| USB-01 | Owner, 2026-11-26 | Medium | Identify the hardware and describe what it can do. | Compare the USB descriptors with Cleware's Linux source and the controller data sheet. Record observed and inferred details in [README.md](../README.md). | Match the IDs and report sizes against the attached light. Check the controller claim against both sources. | Manual: needs the physical light. Evidence in [README.md](../README.md#hardware-and-firmware). |
+| USB-02 | Owner, 2026-11-26 | High | Change the light from Python. | Use the Python standard library and Linux hidraw to avoid a third-party runtime dependency. Implement steady colors, a color cycle, all off, and a software blink at 0.5, 1 and 2 seconds. | Check the reports for each operation with a fixture. Confirm changes with the attached light when the account can open its control port. | `tests/test_traffic_light.py` (unit and CLI integration), `USB_MUTATIONS` in `tools/mutation_check.py`. Live colors: manual, needs the light. |
+| USB-03 | Owner, 2026-11-26; AGENTS.md, 2026-12-08 | High | Keep tests, documentation and release checks in this repository. | Use Python unittest, Ruff, Black, coverage.py and pinned check tools. `localPipeline.sh` runs every check. The GitHub Actions workflow `ci.yml` calls it. | Run `./localPipeline.sh` from a clean clone. Check the release archive, checksum, SBOM and changelog. Record the hosted workflow status. | `tests/test_build_release.py`, `tests/test_check_coverage.py`, `./localPipeline.sh` in the `ci` workflow. |
+| USB-04 | Owner, 2026-11-26 | Medium | Keep access after reboot and replug. | Install a udev rule for the USB-Ampel hidraw interface. Let systemd grant access to the active local login. | Verify the rule and simulate events for the light and an unrelated device. Replug after installation and check the account ACL. | `udevadm verify` in `./localPipeline.sh`. Replug ACL: manual, needs the light and a login seat. |
+| USB-05 | Owner, 2026-11-26 | High | Show the state of local agents. | Use the profile status interfaces and color priority in the [monitor work record](agent-status.md). | Verify mixed states and read back live USB output. | `tests/test_agent_status.py` (unit, socket integration and CLI end-to-end), `MONITOR_MUTATIONS` in `tools/mutation_check.py`. Live agents: manual, needs signed-in profiles. |
+| USB-06 | Owner, 2026-12-08 | High | Run the project as a standalone repository. | Import the history from `codingWithGPT` and leave a link there. See [PLAN.md](../PLAN.md). | `git log` shows the imported commits. No file points to the monorepo path. The monorepo folder links here. | Manual: `git log` and the link in `codingWithGPT`. Recorded in [PLAN.md](../PLAN.md). |
 
 Choose one Linux source distribution for all supported CPU architectures.
-The Python application uses only the standard library.
+The manual controller uses only the standard library. The monitor also needs `websockets`.
 Use GNU GPL v3 or later for the source.
 Use Python 3.14 for the verification and release pipeline.
 
@@ -43,8 +43,8 @@ Use Python 3.14 for the verification and release pipeline.
 
 ## Resume here
 
-Requirements USB-01 to USB-06 pass. Release `usb-traffic-light-v0.4.1` is on GitHub in `codingWithGPT`. It contains monitor 0.3.1.
-This repository tags the same commit as `v0.4.1`. See [PLAN.md](../PLAN.md) for the open steps of the standalone move.
+Requirements USB-01 to USB-06 pass. The latest release is on the [releases page](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest).
+See [PLAN.md](../PLAN.md) for open steps. Releases up to v0.4.1 are in `codingWithGPT`.
 Monitor 0.3.1 fixes a false red from failed Codex sub-agents. See [review 2026-12-07](review_20261207.md).
 The local monitor runs from the released archive in `~/.local/opt/cleware-traffic-light`.
 

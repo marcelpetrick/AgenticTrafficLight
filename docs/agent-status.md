@@ -8,9 +8,8 @@
 
 ## Decisions
 
-| ID | Outcome | Decision | Acceptance |
-| --- | --- | --- | --- |
-| USB-05 | Show local Claude and Codex agent status on the light. | Read each default and DMO profile. Red stays steady for a blocker. Yellow blinks for a waiting agent, also beside red. Yellow overrides green. Show off when no agent is active. | Cover mixed states in fixtures. Query both live Codex sockets and Claude profiles. Read the result from the light. |
+Requirement USB-05 is defined in the [requirements table](requirements.md#requirements).
+The monitor reads each default and DMO profile. Red stays steady for a blocker. Yellow blinks for a waiting agent, also beside red. Yellow overrides green. The light is off when no agent is active.
 
 Use existing Codex App Server sockets and Claude's agent list command.
 Keep each profile separate. Ignore idle sessions that have finished their turn.
@@ -38,7 +37,7 @@ The monitor reads status. It sends output only to the USB light.
 
 ## Install and run
 
-Use Python 3.14 on Linux. Run the commands from the repository root.
+Use Python 3.14.10 on Linux (see `.python-version`). Run the commands from the repository root.
 
 1. Create the virtual environment and install the monitor dependency.
 
@@ -117,7 +116,8 @@ A dry run never blinks. If a blink write fails, the monitor waits for the next s
 An ordinary idle chat adds no wait. A completed answer that ends in a question needs a structured wait signal to turn the light yellow.
 
 Claude uses `claude agents --json` with `CLAUDE_CONFIG_DIR` set to each profile. Each call can take up to 10 seconds.
-Claude quotas come from the local `abtop-rate-limits.json` cache when that cache is at most five minutes old.
+Claude quotas come from the `abtop-rate-limits.json` cache in each profile when that cache is at most five minutes old.
+The monitor and Claude Code do not write this file. A separate tool, abtop, writes it. Without a current file, a Claude quota limit does not turn the light red.
 Codex reads the loaded threads and goals on each profile's local App Server socket.
 A failed thread read adds an unavailable state. Other threads can still report red or yellow.
 A Codex profile without a running App Server has no loaded threads. The monitor shows it as idle.
