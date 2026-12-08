@@ -3,3 +3,5 @@
 __pycache__/
 dist/
 monitor.log
+.cache/
+.ruff_cache/

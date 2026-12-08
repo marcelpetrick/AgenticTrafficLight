@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Run every install, lint, test, coverage, mutation and release check.
+# CI runs this same script. It stops at the first failure.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+PYTHON="${PYTHON:-python3}"
+ACTIONLINT_VERSION=1.7.12
+ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+MARKDOWN=(README.md AGENTS.md PLAN.md docs)
+PYTHON_SOURCES=(traffic_light.py agent_status.py tests tools)
+
+step() { printf '\n==> %s\n' "$1"; }
+
+step "Install the pinned dependencies"
+if [ ! -x .venv/bin/python ]; then
+  "$PYTHON" -m venv .venv
+fi
+.venv/bin/python -m pip install --quiet --only-binary=:all: -r requirements-dev.txt
+export PATH="$PWD/.venv/bin:$PATH"
+
+step "Lint and format checks"
+ruff check "${PYTHON_SOURCES[@]}"
+black --check "${PYTHON_SOURCES[@]}"
+pymarkdown --config .pymarkdown.json scan "${MARKDOWN[@]}"
+yamllint --strict .github .yamllint
+shellcheck localPipeline.sh
+udevadm verify udev/70-cleware-ampel.rules
+
+step "Workflow checks"
+tools_dir=".cache/actionlint-$ACTIONLINT_VERSION"
+if [ ! -x "$tools_dir/actionlint" ]; then
+  mkdir -p "$tools_dir"
+  curl --fail --silent --show-error --location \
+    "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" \
+    --output "$tools_dir/actionlint.tar.gz"
+  printf '%s  %s\n' "$ACTIONLINT_SHA256" "$tools_dir/actionlint.tar.gz" | sha256sum --check --quiet
+  tar -xzf "$tools_dir/actionlint.tar.gz" -C "$tools_dir" actionlint
+fi
+"$tools_dir/actionlint" .github/workflows/*.yml
+
+step "Tests and coverage"
+coverage erase
+coverage run --append -m unittest discover -s tests
+coverage run --append traffic_light.py --help >/dev/null
+coverage run --append agent_status.py --help >/dev/null
+coverage report --precision=2
+coverage json -o - | python tools/check_coverage.py
+
+step "Mutation tests"
+python tools/mutation_check.py
+
+step "Build and check the release archive"
+rm -rf dist
+python tools/build_release.py v0.0.0
+(cd dist && sha256sum --check SHA256SUMS)
+
+step "All checks passed"
