@@ -13,9 +13,9 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 2 | USB-03 | Release from plain `vX.Y.Z` tags. | The changelog test passes with plain tags. | Done |
 | 3 | USB-03 | Add `localPipeline.sh`. CI runs it on every push and pull request. | The script passes locally and the `ci` workflow passes on GitHub. | Done |
 | 4 | USB-06 | Update the README, docs and badges for the standalone repository. | No doc points to the monorepo path or the old tag prefix. | Done |
-| 5 | USB-06 | Replace the monorepo folder with a link to this repository. | The old folder holds only a README with the link. | Open |
+| 5 | USB-06 | Replace the monorepo folder with a link to this repository. | The old folder holds only a README with the link. | Done |
 | 6 | USB-03 | Update all pinned dependencies to the latest stable releases. | The full pipeline passes with the new pins. | Done: all pins current. Python 3.15 deferred, see [dependency updates](docs/requirements.md#dependency-updates). |
-| 7 | USB-03 | Review the branch and fix every finding. | The review lists no open finding. | Open |
+| 7 | USB-03 | Review the branch and fix every finding. | The review lists no open finding. | Done: findings 1 to 4 fixed. |
 | 8 | USB-03 | Reach 100 % line and branch coverage and kill every mutant. | The coverage gate and mutation check pass at 100 %. | Open |
 | 9 | USB-03 | Release the standalone version from a tag. | The GitHub release has the archive, checksums, SBOM and changelog. | Open |
 

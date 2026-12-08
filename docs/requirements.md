@@ -43,7 +43,7 @@ Use Python 3.14 for the verification and release pipeline.
 
 ## Resume here
 
-All requirements pass. Release `usb-traffic-light-v0.4.1` is on GitHub in `codingWithGPT`. It contains monitor 0.3.1.
+Requirements USB-01 to USB-06 pass. Release `usb-traffic-light-v0.4.1` is on GitHub in `codingWithGPT`. It contains monitor 0.3.1.
 This repository tags the same commit as `v0.4.1`. See [PLAN.md](../PLAN.md) for the open steps of the standalone move.
 Monitor 0.3.1 fixes a false red from failed Codex sub-agents. See [review 2026-12-07](review_20261207.md).
 The local monitor runs from the released archive in `~/.local/opt/cleware-traffic-light`.
