@@ -158,6 +158,12 @@ class CommandsTest(unittest.TestCase):
         event.write_text("HID_ID=0003:00000000:00000000\n", encoding="utf-8")
         self.assertEqual(light.find_device(None), self.device)
 
+    def test_ignores_a_hid_node_with_a_non_utf8_name(self):
+        unrelated = self.add_device("other")
+        event = self.sysfs / unrelated.name / "device" / "uevent"
+        event.write_bytes(b"HID_NAME=Caf\xe9\nHID_ID=0003:00000000:00000000\n")
+        self.assertEqual(light.find_device(None), self.device)
+
     def test_device_permission_error(self):
         with patch.object(
             Path, "open", side_effect=PermissionError("permission denied")
