@@ -298,11 +298,17 @@ def show_color(color, port=None):
         set_lights(device, () if color == "off" else tuple(color.split("+")))
 
 
-def blink(color, port):
-    """Blink the yellow part of color until the next scan. Other colors stay on."""
+def blink(color, port, prefetch=None):
+    """Blink the yellow part of color until the next scan. Other colors stay on.
+
+    Call prefetch before the last step, so the next scan runs while the light is
+    dark and the on phase after it stays at BLINK_SECONDS.
+    """
     dark = color.removesuffix("yellow").removesuffix("+") or "off"
     steps = round(POLL_SECONDS / BLINK_SECONDS)
     for step in range(steps):
+        if prefetch is not None and step == steps - 1:
+            prefetch()
         time.sleep(BLINK_SECONDS)
         try:
             show_color(dark if step % 2 == 0 else color, port)
@@ -334,9 +340,18 @@ def main(argv=None):
     counts = dict.fromkeys(("red", "red+yellow", "yellow", "green", "off"), 0)
     last_shown = None
     count_label = "planned" if args.dry_run else "shown"
+    scanner = ThreadPoolExecutor(max_workers=1)
+    pending = []
+
+    def prefetch():
+        pending.append(scanner.submit(read_profiles, home, codex, time.time()))
+
     try:
         while True:
-            profiles = read_profiles(home, codex, time.time())
+            if pending:
+                profiles = pending.pop().result()
+            else:
+                profiles = read_profiles(home, codex, time.time())
             color = color_for(state for states in profiles.values() for state in states)
             parts = [
                 f"{name}={','.join(sorted(states)) or 'idle'}"
@@ -369,10 +384,11 @@ def main(argv=None):
             if args.once:
                 return
             if not args.dry_run and shown is not None and "yellow" in shown:
-                blink(shown, args.usb_port)
+                blink(shown, args.usb_port, prefetch)
             else:
                 time.sleep(POLL_SECONDS)
     except KeyboardInterrupt:
+        scanner.shutdown(wait=False, cancel_futures=True)
         if attempted_output and not args.once:
             try:
                 show_color("off", args.usb_port)

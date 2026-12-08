@@ -601,7 +601,9 @@ class CliTest(unittest.TestCase):
 
     def run_blinking(self, states, shows=None, sleeps=10):
         with (
-            patch.object(monitor, "read_profiles", return_value={"claude": states}),
+            patch.object(
+                monitor, "read_profiles", return_value={"claude": states}
+            ) as read,
             patch.object(monitor, "show_color", side_effect=shows) as show,
             patch.object(
                 monitor.time, "sleep", side_effect=[None] * sleeps + [KeyboardInterrupt]
@@ -609,6 +611,7 @@ class CliTest(unittest.TestCase):
             contextlib.redirect_stdout(io.StringIO()) as output,
         ):
             monitor.main([])
+        self.scans = read.call_count
         return (
             [call.args[0] for call in show.call_args_list],
             [call.args[0] for call in wait.call_args_list],
@@ -619,6 +622,21 @@ class CliTest(unittest.TestCase):
         shows, sleeps, _ = self.run_blinking([State.WAITING])
         self.assertEqual(shows, ["yellow", *["off", "yellow"] * 5, "yellow", "off"])
         self.assertEqual(sleeps, [0.5] * 11)
+        # The second scan ran during the blink. The loop does not scan again.
+        self.assertEqual(self.scans, 2)
+
+    def test_blink_starts_the_next_scan_before_its_last_on_step(self):
+        events = []
+        with (
+            patch.object(
+                monitor,
+                "show_color",
+                side_effect=lambda color, _port: events.append(color),
+            ),
+            patch.object(monitor.time, "sleep"),
+        ):
+            monitor.blink("yellow", None, prefetch=lambda: events.append("scan"))
+        self.assertEqual(events, ["off", "yellow"] * 4 + ["off", "scan", "yellow"])
 
     def test_a_question_blinks_yellow_beside_steady_red(self):
         shows, _, output = self.run_blinking([State.BLOCKED, State.WAITING])

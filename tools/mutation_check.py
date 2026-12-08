@@ -39,6 +39,11 @@ MONITOR_MUTATIONS = (
     ("hide a question behind red", 'return "red+yellow" if', 'return "red" if'),
     ("waiting turns yellow", 'return "yellow"\n', 'return "green"\n'),
     ("never blink", "dark if step % 2 == 0 else color", "color"),
+    (
+        "scan after the blink",
+        "if prefetch is not None and step == steps - 1:",
+        "if False:",
+    ),
     ("blink during a dry run", "if not args.dry_run and shown", "if shown"),
     (
         "keep blinking after a failed write",
