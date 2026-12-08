@@ -180,6 +180,21 @@ class StatusTest(unittest.TestCase):
                 run.return_value.stdout = '[{"status":"busy"}]'
                 self.assertEqual(monitor.claude_status(home, 20), [State.RUNNING])
 
+    def test_claude_quota_ignores_a_cache_from_the_future(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            (home / "abtop-rate-limits.json").write_text(
+                json.dumps(
+                    {
+                        "updated_at": 100,
+                        "five_hour": {"used_percentage": 100, "resets_at": 1000},
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.assertFalse(monitor.claude_quota(home, 50))
+            self.assertTrue(monitor.claude_quota(home, 150))
+
     def test_profiles_are_read_at_the_same_time(self):
         # Each read waits for the other, so a serial scan breaks the barrier.
         barrier = threading.Barrier(2, timeout=2)
@@ -256,6 +271,21 @@ class CodexSocketTest(unittest.TestCase):
             )
         requests = [json.loads(call.args[0]) for call in connection.send.call_args_list]
         self.assertEqual(requests[3]["params"], {"cursor": "next"})
+
+    def test_skips_the_quota_call_without_loaded_threads(self):
+        connection = Mock()
+        connection.recv.side_effect = [
+            '{"id":1,"result":{}}',
+            '{"id":2,"result":{"data":[]}}',
+        ]
+        with patch.object(monitor, "unix_connect") as connect:
+            connect.return_value.__enter__.return_value = connection
+            self.assertEqual(monitor.CodexSource(Path("socket")).status(10), [])
+        methods = [
+            json.loads(call.args[0]).get("method")
+            for call in connection.send.call_args_list
+        ]
+        self.assertNotIn("account/rateLimits/read", methods)
 
     def test_treats_a_missing_or_dead_server_as_no_threads(self):
         for error in (FileNotFoundError(), ConnectionRefusedError()):

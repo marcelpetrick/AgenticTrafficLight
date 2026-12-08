@@ -46,6 +46,12 @@ MONITOR_MUTATIONS = (
         "            pass\n",
     ),
     ("ignore reset time", "and resets_at > now", "and resets_at >= now"),
+    ("trust a Claude cache from the future", "return 0 <= age <=", "return age <="),
+    (
+        "poll the Codex quota without threads",
+        "if states and now >= self.next_quota:",
+        "if now >= self.next_quota:",
+    ),
     (
         "block on a failed sub-agent",
         'if kind == "systemError" and subagent:',
