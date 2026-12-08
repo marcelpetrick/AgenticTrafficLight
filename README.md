@@ -190,13 +190,13 @@ coverage run --append traffic_light.py --help
 coverage run --append agent_status.py --help
 coverage json -o - | python tools/check_coverage.py
 python tools/mutation_check.py
-python tools/build_release.py v0.0.0
+python tools/build_release.py
 (cd dist && sha256sum --check SHA256SUMS)
 ```
 
 The tests check reports without a USB device. The release build runs the packaged command and checks the missing-device error.
 The build writes a Linux source archive, SHA-256 checksums, an SPDX SBOM and a changelog in `dist/`.
-The local build uses `v0.0.0` as a test version. For a release, use the version and the steps in the [work record](docs/requirements.md#ci-and-release-decisions).
+The build takes its version from `__version__` in `agent_status.py`. A release tag must match it. For a release, use the version and the steps in the [work record](docs/requirements.md#ci-and-release-decisions).
 The workflow `.github/workflows/ci.yml` runs `localPipeline.sh` on every push and pull request.
 It also runs actionlint on its YAML and embedded shell commands.
 See the [architecture](docs/architecture.md) and [work record](docs/requirements.md).

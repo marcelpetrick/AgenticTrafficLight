@@ -17,15 +17,46 @@ ROOT = Path(__file__).resolve().parents[1]
 LICENSE = "GPL-3.0-or-later"
 SEMVER = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 CONVENTIONAL_COMMIT = re.compile(r"^[a-z]+(?:\([^)]*\))?!?: .+")
+VERSION = re.compile(r'^__version__ = "([^"]+)"$', re.MULTILINE)
+PIN = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)==([A-Za-z0-9.+!-]+)")
+# Check each license for GPL-3.0-or-later compatibility before you add a package.
+MONITOR_LICENSES = {"websockets": "BSD-3-Clause"}
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, encoding="utf-8").strip()
 
 
+def default_tag():
+    """Return the release tag for the version in agent_status.py."""
+    source = (ROOT / "agent_status.py").read_text(encoding="utf-8")
+    if not (match := VERSION.search(source)):
+        raise ValueError("agent_status.py has no __version__")
+    return f"v{match.group(1)}"
+
+
+def monitor_dependencies():
+    """Return (name, version) for each exact pin in requirements-monitor.txt."""
+    dependencies = []
+    text = (ROOT / "requirements-monitor.txt").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if not (match := PIN.fullmatch(line)):
+            raise ValueError(f"Pin each monitor dependency exactly: {line}")
+        name, version = match.groups()
+        if name.lower() not in MONITOR_LICENSES:
+            raise ValueError(f"Record the license of {name} in MONITOR_LICENSES")
+        dependencies.append((name, version))
+    return dependencies
+
+
 def build_release(tag, output):
     if not SEMVER.fullmatch(tag):
         raise ValueError("Use a release tag such as v1.2.3")
+    if tag != (version := default_tag()):
+        raise ValueError(f"Tag {tag} does not match version {version[1:]}")
     name = f"cleware-traffic-light-{tag}-linux"
     output.mkdir(parents=True, exist_ok=True)
     archive = output / f"{name}.tar.gz"
@@ -59,6 +90,7 @@ def build_release(tag, output):
         "\n".join([heading, "", *bullets, ""]), encoding="utf-8"
     )
 
+    dependencies = monitor_dependencies()
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     sbom = {
         "spdxVersion": "SPDX-2.3",
@@ -83,26 +115,27 @@ def build_release(tag, output):
                 "copyrightText": "NOASSERTION",
                 "checksums": [{"algorithm": "SHA256", "checksumValue": digest}],
             },
-            {
-                "SPDXID": "SPDXRef-Websockets",
-                "name": "websockets",
-                "versionInfo": (ROOT / "requirements-monitor.txt")
-                .read_text(encoding="utf-8")
-                .strip()
-                .split("==")[1],
-                "downloadLocation": "https://pypi.org/project/websockets/",
-                "filesAnalyzed": False,
-                "licenseDeclared": "BSD-3-Clause",
-                "licenseConcluded": "BSD-3-Clause",
-                "copyrightText": "NOASSERTION",
-            },
+            *(
+                {
+                    "SPDXID": f"SPDXRef-{name}",
+                    "name": name,
+                    "versionInfo": version,
+                    "downloadLocation": f"https://pypi.org/project/{name}/",
+                    "filesAnalyzed": False,
+                    "licenseDeclared": MONITOR_LICENSES[name.lower()],
+                    "licenseConcluded": MONITOR_LICENSES[name.lower()],
+                    "copyrightText": "NOASSERTION",
+                }
+                for name, version in dependencies
+            ),
         ],
         "relationships": [
             {
-                "spdxElementId": "SPDXRef-Websockets",
+                "spdxElementId": f"SPDXRef-{name}",
                 "relationshipType": "OPTIONAL_DEPENDENCY_OF",
                 "relatedSpdxElement": "SPDXRef-Package",
             }
+            for name, _version in dependencies
         ],
     }
     (output / "sbom.spdx.json").write_text(
@@ -151,7 +184,11 @@ def smoke_test(archive):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("tag")
+    parser.add_argument(
+        "tag",
+        nargs="?",
+        help="Release tag, default: v plus the agent_status.py version",
+    )
     parser.add_argument("--output", default=ROOT / "dist", type=Path)
     args = parser.parse_args()
-    smoke_test(build_release(args.tag, args.output))
+    smoke_test(build_release(args.tag or default_tag(), args.output))

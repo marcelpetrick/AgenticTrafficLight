@@ -27,6 +27,9 @@ class ReleaseArchiveTest(unittest.TestCase):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("websockets==17.4\n", encoding="utf-8")
+            (root / "agent_status.py").write_text(
+                '__version__ = "1.0.0"\n', encoding="utf-8"
+            )
             self.git(root, "add", *files)
             self.git(
                 root,
@@ -56,8 +59,11 @@ class ReleaseArchiveTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.git(root, "init", "--quiet")
-            for name in ("traffic_light.py", "agent_status.py", "README.md", "LICENSE"):
+            for name in ("traffic_light.py", "README.md", "LICENSE"):
                 (root / name).touch()
+            (root / "agent_status.py").write_text(
+                '__version__ = "1.1.0"\n', encoding="utf-8"
+            )
             (root / "requirements-monitor.txt").write_text(
                 "websockets==17.4\n", encoding="utf-8"
             )
@@ -74,6 +80,62 @@ class ReleaseArchiveTest(unittest.TestCase):
             changelog = (root / "dist" / "CHANGELOG.md").read_text(encoding="utf-8")
             self.assertIn("- fix(usb): second release", changelog)
             self.assertNotIn("first release", changelog)
+
+    def release_root(self, directory, version="1.0.0", pins="websockets==17.4\n"):
+        root = Path(directory)
+        (root / "agent_status.py").write_text(
+            f'__version__ = "{version}"\n', encoding="utf-8"
+        )
+        (root / "requirements-monitor.txt").write_text(pins, encoding="utf-8")
+        return root
+
+    def test_tag_must_match_the_monitor_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.release_root(directory, version="1.0.0")
+            with (
+                patch.object(build_release, "ROOT", root),
+                self.assertRaisesRegex(ValueError, "does not match version 1.0.0"),
+            ):
+                build_release.build_release("v1.0.1", root / "dist")
+
+    def test_default_tag_is_the_monitor_version(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.release_root(directory, version="2.3.4")
+            with patch.object(build_release, "ROOT", root):
+                self.assertEqual(build_release.default_tag(), "v2.3.4")
+            (root / "agent_status.py").write_text("", encoding="utf-8")
+            with (
+                patch.object(build_release, "ROOT", root),
+                self.assertRaisesRegex(ValueError, "no __version__"),
+            ):
+                build_release.default_tag()
+
+    def test_sbom_lists_each_pinned_monitor_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = self.release_root(
+                directory,
+                pins="# SPDX-License-Identifier: GPL-3.0-or-later\n\nwebsockets==17.4\n",
+            )
+            with patch.object(build_release, "ROOT", root):
+                self.assertEqual(
+                    build_release.monitor_dependencies(), [("websockets", "17.4")]
+                )
+
+    def test_unpinned_or_unknown_monitor_dependencies_fail(self):
+        for pins, message in [
+            ("websockets>=17\n", "Pin each monitor dependency exactly"),
+            ("requests==2.0\n", "Record the license of requests"),
+        ]:
+            with (
+                self.subTest(pins=pins),
+                tempfile.TemporaryDirectory() as directory,
+            ):
+                root = self.release_root(directory, pins=pins)
+                with (
+                    patch.object(build_release, "ROOT", root),
+                    self.assertRaisesRegex(ValueError, message),
+                ):
+                    build_release.monitor_dependencies()
 
     def commit(self, root, message):
         self.git(

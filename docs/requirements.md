@@ -83,9 +83,10 @@ The monorepo used the tag prefix `usb-traffic-light-`. The standalone repository
 
 To release:
 
-1. Run `./localPipeline.sh`. Look for `All checks passed`.
-2. Run `git tag -a vX.Y.Z -m "Agentic Traffic Light vX.Y.Z"` and push the tag.
-3. Wait for the release job. It builds the archive, checks it and creates the GitHub release.
+1. Set `__version__` in `agent_status.py` to the new version and commit. The release job fails when the tag does not match it.
+2. Run `./localPipeline.sh`. Look for `All checks passed`.
+3. Run `git tag -a vX.Y.Z -m "Agentic Traffic Light vX.Y.Z"` and push the tag.
+4. Wait for the release job. It builds the archive, checks it and creates the GitHub release.
 
 Both Mermaid views rendered with Mermaid CLI 12.2.0 and Chromium.
 They describe the Python process and the Linux HID driver observed on the host.

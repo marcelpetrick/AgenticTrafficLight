@@ -72,7 +72,7 @@ python tools/mutation_check.py
 
 step "Build and check the release archive"
 rm -rf dist
-python tools/build_release.py v0.0.0
+python tools/build_release.py
 (cd dist && sha256sum --check SHA256SUMS)
 
 step "All checks passed"
