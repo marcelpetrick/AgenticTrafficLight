@@ -2,7 +2,6 @@
 """Show the status of local Claude and Codex agents on a Cleware light."""
 
 import argparse
-import fcntl
 import json
 import os
 import signal
@@ -15,7 +14,7 @@ from pathlib import Path
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import unix_connect
 
-from traffic_light import find_device, set_lights
+from traffic_light import open_device, set_lights
 
 __version__ = "0.3.1"
 POLL_SECONDS = 5
@@ -281,8 +280,7 @@ def read_profiles(home, codex, now):
 
 
 def show_color(color, port=None):
-    with find_device(None, port).open("wb", buffering=0) as device:
-        fcntl.flock(device, fcntl.LOCK_EX)
+    with open_device(port=port) as device:
         set_lights(device, () if color == "off" else tuple(color.split("+")))
 
 

@@ -15,6 +15,7 @@ USB_MUTATIONS = (
     ("wrong return value", "    return 0\n", "    return 1\n"),
     ("never clear other lights", "if color not in colors:", "if False:"),
     ("accept short writes", "!= len(report)", "< 0"),
+    ("skip the device lock", "fcntl.flock(device, fcntl.LOCK_EX)", "pass"),
     (
         "skip cycle cleanup",
         "            time.sleep(1)\n    finally:\n        set_lights(device, ())",

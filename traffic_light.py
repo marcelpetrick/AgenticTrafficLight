@@ -3,6 +3,7 @@
 """Control a Cleware USB-Ampel (0d50:0008) through Linux hidraw."""
 
 import argparse
+import contextlib
 import fcntl
 import os
 import time
@@ -43,6 +44,14 @@ def find_device(serial, port=None):
             "Multiple Cleware USB-Ampel devices found. Use --usb-serial or --usb-port."
         )
     return devices[0]
+
+
+@contextlib.contextmanager
+def open_device(serial=None, port=None):
+    """Open the light and hold an exclusive lock while the caller writes."""
+    with find_device(serial, port).open("wb", buffering=0) as device:
+        fcntl.flock(device, fcntl.LOCK_EX)
+        yield device
 
 
 def write_channel(device, color, state):
@@ -119,9 +128,7 @@ def main():
 
     args = parser.parse_args()
     try:
-        path = find_device(args.usb_serial, args.usb_port)
-        with path.open("wb", buffering=0) as device:
-            fcntl.flock(device, fcntl.LOCK_EX)
+        with open_device(args.usb_serial, args.usb_port) as device:
             if args.command == "cycle":
                 cycle(device)
             elif args.command == "set":

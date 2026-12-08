@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import contextlib
+import fcntl
 import io
 import sys
 import tempfile
@@ -166,6 +167,14 @@ class CommandsTest(unittest.TestCase):
         event = self.sysfs / unrelated.name / "device" / "uevent"
         event.write_bytes(b"HID_NAME=Caf\xe9\nHID_ID=0003:00000000:00000000\n")
         self.assertEqual(light.find_device(None), self.device)
+
+    def test_open_device_holds_an_exclusive_lock(self):
+        with light.open_device() as device:
+            device.write(b"x")
+            with self.device.open("rb") as other, self.assertRaises(BlockingIOError):
+                fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        with self.device.open("rb") as other:
+            fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
     def test_device_permission_error(self):
         with patch.object(

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 import contextlib
+import fcntl
 import io
 import json
 import subprocess
@@ -12,6 +13,7 @@ from unittest.mock import Mock, patch
 from websockets.sync.server import unix_serve
 
 import agent_status as monitor
+import traffic_light as light
 from agent_status import State
 
 
@@ -447,7 +449,7 @@ class CliTest(unittest.TestCase):
     def test_real_output_reports(self):
         with tempfile.TemporaryDirectory() as directory:
             fixture = Path(directory) / "hid"
-            with patch.object(monitor, "find_device", return_value=fixture):
+            with patch.object(light, "find_device", return_value=fixture):
                 monitor.show_color("yellow")
                 self.assertEqual(
                     fixture.read_bytes(), bytes.fromhex("00001000 00001200 00001101")
@@ -460,6 +462,27 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(
                     fixture.read_bytes(), bytes.fromhex("00001200 00001001 00001101")
                 )
+
+    def test_show_color_writes_under_the_device_lock(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "hid"
+            fixture.touch()
+            locked = []
+
+            def write(descriptor, report):
+                with fixture.open("rb") as other:
+                    try:
+                        fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    except BlockingIOError:
+                        locked.append(True)
+                return len(report)
+
+            with (
+                patch.object(light, "find_device", return_value=fixture),
+                patch.object(light.os, "write", side_effect=write),
+            ):
+                monitor.show_color("green")
+            self.assertEqual(locked, [True, True, True])
 
     def test_counts_distinct_display_periods_and_reports_version(self):
         observations = [
