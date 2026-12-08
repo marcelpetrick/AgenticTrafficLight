@@ -7,8 +7,9 @@ import os
 import signal
 import subprocess
 import sys
+import threading
 import time
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future
 from enum import StrEnum
 from pathlib import Path
 
@@ -274,23 +275,31 @@ def read_profile(name, root, codex, now):
         return [State.UNKNOWN]
 
 
+def run_in_background(function, *args):
+    """Run function in a daemon thread and return a Future for its result.
+
+    A daemon thread never delays exit, even while a slow CLI call runs.
+    """
+    future = Future()
+
+    def work():
+        try:
+            future.set_result(function(*args))
+        except BaseException as error:  # The caller re-raises it from result().
+            future.set_exception(error)
+
+    threading.Thread(target=work, daemon=True).start()
+    return future
+
+
 def read_profiles(home, codex, now):
     """Read the profiles at the same time, so the slowest one sets the scan time."""
-    roots = {
-        name: root
+    futures = {
+        name: run_in_background(read_profile, name, root, codex, now)
         for name in ("claude", "claude-dmo", "codex", "codex-dmo")
         if (root := home / f".{name}").is_dir()
     }
-    pool = ThreadPoolExecutor(max_workers=len(roots) or 1)
-    try:
-        futures = {
-            name: pool.submit(read_profile, name, root, codex, now)
-            for name, root in roots.items()
-        }
-        return {name: future.result() for name, future in futures.items()}
-    finally:
-        # On Ctrl+C, do not wait for a slow CLI before the light is switched off.
-        pool.shutdown(wait=False, cancel_futures=True)
+    return {name: future.result() for name, future in futures.items()}
 
 
 def show_color(color, port=None):
@@ -340,11 +349,10 @@ def main(argv=None):
     counts = dict.fromkeys(("red", "red+yellow", "yellow", "green", "off"), 0)
     last_shown = None
     count_label = "planned" if args.dry_run else "shown"
-    scanner = ThreadPoolExecutor(max_workers=1)
     pending = []
 
     def prefetch():
-        pending.append(scanner.submit(read_profiles, home, codex, time.time()))
+        pending.append(run_in_background(read_profiles, home, codex, time.time()))
 
     try:
         while True:
@@ -388,7 +396,6 @@ def main(argv=None):
             else:
                 time.sleep(POLL_SECONDS)
     except KeyboardInterrupt:
-        scanner.shutdown(wait=False, cancel_futures=True)
         if attempted_output and not args.once:
             try:
                 show_color("off", args.usb_port)

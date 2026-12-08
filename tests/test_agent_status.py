@@ -195,6 +195,17 @@ class StatusTest(unittest.TestCase):
             self.assertFalse(monitor.claude_quota(home, 50))
             self.assertTrue(monitor.claude_quota(home, 150))
 
+    def test_background_work_runs_in_a_daemon_thread(self):
+        # A daemon thread never delays exit after the light is switched off.
+        self.assertTrue(
+            monitor.run_in_background(lambda: threading.current_thread().daemon).result(
+                timeout=2
+            )
+        )
+        failure = monitor.run_in_background(lambda: 1 / 0)
+        with self.assertRaises(ZeroDivisionError):
+            failure.result(timeout=2)
+
     def test_profiles_are_read_at_the_same_time(self):
         # Each read waits for the other, so a serial scan breaks the barrier.
         barrier = threading.Barrier(2, timeout=2)
