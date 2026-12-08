@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 PYTHON="${PYTHON:-python3}"
 PYTHON_VERSION="$(cat .python-version)"
 ACTIONLINT_VERSION=1.7.12
+SHELLCHECK_VERSION=0.12.0
 MARKDOWN=(README.md AGENTS.md PLAN.md docs)
 PYTHON_SOURCES=(traffic_light.py agent_status.py tests tools)
 
@@ -29,35 +30,48 @@ if [ ! -x .venv/bin/python ] || [ "$(cat .venv/.pipeline-stamp 2>/dev/null)" != 
 fi
 export PATH="$PWD/.venv/bin:$PATH"
 
+step "Fetch the pinned binary tools"
+# fetch_tool NAME URL SHA256 MEMBER: download once into .cache and check the checksum.
+fetch_tool() {
+  local dir=".cache/$1"
+  if [ ! -x "$dir/$(basename "$4")" ]; then
+    mkdir -p "$dir"
+    curl --fail --silent --show-error --location "$2" --output "$dir/archive.tar.gz"
+    printf '%s  %s\n' "$3" "$dir/archive.tar.gz" | sha256sum --check --quiet
+    tar -xzf "$dir/archive.tar.gz" -C "$dir" --strip-components="$(tr -cd / <<<"$4" | wc -c)" "$4"
+  fi
+  printf '%s\n' "$PWD/$dir/$(basename "$4")"
+}
+case "$(uname -m)" in
+  x86_64)
+    actionlint_arch=amd64 shellcheck_arch=x86_64
+    actionlint_sha256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    shellcheck_sha256=11b3672390576d2dc9d7172d52d51a90f917100b07e0f840a1a96bcc6bc9294e ;;
+  aarch64 | arm64)
+    actionlint_arch=arm64 shellcheck_arch=aarch64
+    actionlint_sha256=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6
+    shellcheck_sha256=67c620344c90f87fe229844d537bc45499c9e6bb93efeb136d0ccf05b6f51aed ;;
+  *) echo "No pinned actionlint or ShellCheck build for $(uname -m)." >&2; exit 1 ;;
+esac
+actionlint="$(fetch_tool "actionlint-$ACTIONLINT_VERSION-$actionlint_arch" \
+  "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_$actionlint_arch.tar.gz" \
+  "$actionlint_sha256" actionlint)"
+shellcheck="$(fetch_tool "shellcheck-$SHELLCHECK_VERSION-$shellcheck_arch" \
+  "https://github.com/koalaman/shellcheck/releases/download/v$SHELLCHECK_VERSION/shellcheck-v$SHELLCHECK_VERSION.linux.$shellcheck_arch.tar.gz" \
+  "$shellcheck_sha256" "shellcheck-v$SHELLCHECK_VERSION/shellcheck")"
+
 step "Lint and format checks"
 ruff check "${PYTHON_SOURCES[@]}"
 black --check "${PYTHON_SOURCES[@]}"
 pymarkdown --config .pymarkdown.json scan "${MARKDOWN[@]}"
 yamllint --strict .github .yamllint
-git ls-files -z -- '*.sh' | xargs -0 shellcheck
+git ls-files -z -- '*.sh' | xargs -0 "$shellcheck"
+"$actionlint" .github/workflows/*.yml
+# udevadm comes from the host. It needs systemd 254 or later.
 udevadm verify udev/70-cleware-ampel.rules
 # The README badges state checked facts. Keep the Python badge in step.
 grep --quiet --fixed-strings "badge/python-$PYTHON_VERSION-" README.md \
   || { echo "The README Python badge does not show $PYTHON_VERSION." >&2; exit 1; }
-
-step "Workflow checks"
-case "$(uname -m)" in
-  x86_64) actionlint_arch=amd64
-    actionlint_sha256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 ;;
-  aarch64 | arm64) actionlint_arch=arm64
-    actionlint_sha256=325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6 ;;
-  *) echo "No pinned actionlint build for $(uname -m)." >&2; exit 1 ;;
-esac
-tools_dir=".cache/actionlint-$ACTIONLINT_VERSION-$actionlint_arch"
-if [ ! -x "$tools_dir/actionlint" ]; then
-  mkdir -p "$tools_dir"
-  curl --fail --silent --show-error --location \
-    "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/actionlint_${ACTIONLINT_VERSION}_linux_$actionlint_arch.tar.gz" \
-    --output "$tools_dir/actionlint.tar.gz"
-  printf '%s  %s\n' "$actionlint_sha256" "$tools_dir/actionlint.tar.gz" | sha256sum --check --quiet
-  tar -xzf "$tools_dir/actionlint.tar.gz" -C "$tools_dir" actionlint
-fi
-"$tools_dir/actionlint" .github/workflows/*.yml
 
 step "Tests and coverage"
 coverage erase
