@@ -135,7 +135,8 @@ Run the commands from the repository root.
 Use `set` to replace the full light state. It switches off any color you do not name.
 Use `flash` with an interval of `0.5`, `1` or `2` seconds. Each color stays on for the interval, then off for the interval.
 `flash` runs until you press Ctrl+C, or for the number of blinks in `--count`. It ends with all lights off.
-Stop the agent monitor before you use `flash`. If not, the monitor sets its own color within five seconds.
+Each command holds an exclusive lock on the light until it ends. While `flash` or `cycle` runs, the monitor skips its writes and prints `usb=busy`.
+After the command ends, or after `set` and `off`, the monitor sets its own color within five seconds.
 The program sends changes in separate reports, one per channel.
 The channel changes can therefore take effect at slightly different times.
 If you connect more than one light, use `--usb-serial` when the USB descriptor strings differ.
@@ -153,13 +154,13 @@ sudo setfacl -m "u:$(id -un):rw" /dev/input/by-id/usb-Cleware_GmbH_USB-Ampel_638
 ### Small Python example
 
 ```python
-from traffic_light import find_device, set_lights
+from traffic_light import open_device, set_lights
 
-with find_device("63813").open("wb", buffering=0) as device:
+with open_device("63813") as device:
     set_lights(device, ("red", "yellow"))
 ```
 
-Each CLI invocation locks the device while it sends reports. Use the CLI for concurrent callers.
+Use `open_device` to hold the same lock as the CLI. Pass `wait=` in seconds to fail with `LightBusyError` instead of waiting for another holder.
 
 ## Monitor Claude and Codex agents
 

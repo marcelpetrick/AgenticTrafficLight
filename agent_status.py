@@ -14,12 +14,14 @@ from pathlib import Path
 from websockets.exceptions import WebSocketException
 from websockets.sync.client import unix_connect
 
-from traffic_light import open_device, set_lights
+from traffic_light import LightBusyError, open_device, set_lights
 
 __version__ = "0.3.1"
 POLL_SECONDS = 5
 # Yellow blinks at 1 Hz between scans, so a question stays visible.
 BLINK_SECONDS = 0.5
+# A CLI flash or cycle holds the light. Skip a write instead of stalling the scan.
+LOCK_WAIT_SECONDS = 0.2
 QUOTA_SECONDS = 60
 # A cold CLI start after login can take several seconds.
 CLAUDE_TIMEOUT_SECONDS = 10
@@ -280,7 +282,7 @@ def read_profiles(home, codex, now):
 
 
 def show_color(color, port=None):
-    with open_device(port=port) as device:
+    with open_device(port=port, wait=LOCK_WAIT_SECONDS) as device:
         set_lights(device, () if color == "off" else tuple(color.split("+")))
 
 
@@ -341,7 +343,8 @@ def main(argv=None):
                     if str(error) != last_usb_error:
                         print(error, file=sys.stderr, flush=True)
                         last_usb_error = str(error)
-                    parts.append("usb=unavailable")
+                    busy = isinstance(error, LightBusyError)
+                    parts.append("usb=busy" if busy else "usb=unavailable")
 
             if shown is not None and shown != last_shown:
                 counts[shown] += 1

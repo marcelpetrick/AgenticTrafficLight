@@ -46,11 +46,31 @@ def find_device(serial, port=None):
     return devices[0]
 
 
+class LightBusyError(OSError):
+    """Another command holds the light."""
+
+
 @contextlib.contextmanager
-def open_device(serial=None, port=None):
-    """Open the light and hold an exclusive lock while the caller writes."""
+def open_device(serial=None, port=None, wait=None):
+    """Open the light and hold an exclusive lock while the caller writes.
+
+    Wait up to wait seconds for another holder to finish. None waits forever.
+    """
     with find_device(serial, port).open("wb", buffering=0) as device:
-        fcntl.flock(device, fcntl.LOCK_EX)
+        if wait is None:
+            fcntl.flock(device, fcntl.LOCK_EX)
+        else:
+            deadline = time.monotonic() + wait
+            while True:
+                try:
+                    fcntl.flock(device, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    if time.monotonic() >= deadline:
+                        raise LightBusyError(
+                            "The light is busy. Another command holds it."
+                        ) from None
+                    time.sleep(0.01)
         yield device
 
 

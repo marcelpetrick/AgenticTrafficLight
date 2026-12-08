@@ -176,6 +176,17 @@ class CommandsTest(unittest.TestCase):
         with self.device.open("rb") as other:
             fcntl.flock(other, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
+    def test_open_device_gives_up_on_a_busy_light(self):
+        with self.device.open("rb") as other:
+            fcntl.flock(other, fcntl.LOCK_EX)
+            for wait in (0, 0.05):
+                with (
+                    self.subTest(wait=wait),
+                    self.assertRaisesRegex(light.LightBusyError, "busy"),
+                    light.open_device(wait=wait),
+                ):
+                    pass
+
     def test_device_permission_error(self):
         with patch.object(
             Path, "open", side_effect=PermissionError("permission denied")

@@ -484,6 +484,29 @@ class CliTest(unittest.TestCase):
                 monitor.show_color("green")
             self.assertEqual(locked, [True, True, True])
 
+    def test_busy_light_does_not_stall_the_monitor(self):
+        with tempfile.TemporaryDirectory() as directory:
+            fixture = Path(directory) / "hid"
+            fixture.touch()
+            with (
+                fixture.open("rb") as other,
+                patch.object(light, "find_device", return_value=fixture),
+            ):
+                fcntl.flock(other, fcntl.LOCK_EX)
+                with self.assertRaises(light.LightBusyError):
+                    monitor.show_color("green")
+        with (
+            patch.object(monitor, "read_profiles", return_value={"codex": []}),
+            patch.object(
+                monitor, "show_color", side_effect=light.LightBusyError("busy")
+            ),
+            patch.object(monitor.time, "sleep", side_effect=KeyboardInterrupt),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            monitor.main([])
+        self.assertIn("usb=busy", output.getvalue())
+
     def test_counts_distinct_display_periods_and_reports_version(self):
         observations = [
             {"claude": [State.RUNNING]},
