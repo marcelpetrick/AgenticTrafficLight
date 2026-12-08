@@ -55,6 +55,23 @@ class ReleaseArchiveTest(unittest.TestCase):
                 }
             self.assertEqual(packaged, set(files))
 
+    def test_release_ships_nothing_that_starts_the_monitor(self):
+        # USB-07: the owner starts the monitor by hand. Nothing may autostart it.
+        root = Path(build_release.__file__).resolve().parents[1]
+        tracked = subprocess.check_output(
+            ["git", "ls-files"], cwd=root, encoding="utf-8"
+        ).splitlines()
+        autostart = [
+            name
+            for name in tracked
+            if name.endswith((".service", ".timer", ".desktop", ".socket"))
+            or "autostart" in name
+            or "cron" in name
+        ]
+        self.assertEqual(autostart, [])
+        for rule in (root / "udev").glob("*.rules"):
+            self.assertNotIn("RUN", rule.read_text(encoding="utf-8"), rule.name)
+
     def test_changelog_starts_after_the_previous_release(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

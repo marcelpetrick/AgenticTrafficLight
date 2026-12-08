@@ -52,7 +52,7 @@ Use Python 3.14.10 on Linux (see `.python-version`). Run the commands from the r
    .venv/bin/python agent_status.py --once --dry-run
    ```
 
-3. Start the monitor. Press Ctrl+C to stop it.
+3. Start the monitor when you want it. It never starts by itself, also not after a reboot (USB-07). Press Ctrl+C to stop it.
 
    ```sh
    .venv/bin/python agent_status.py
