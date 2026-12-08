@@ -11,8 +11,8 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | --- | --- | --- | --- | --- |
 | 1 | USB-06 | Import the project history from `codingWithGPT` with authors, dates and messages kept. | `git log` shows all 45 project commits and tags `v0.2.4` to `v0.4.1`. | Done |
 | 2 | USB-03 | Release from plain `vX.Y.Z` tags. | The changelog test passes with plain tags. | Done |
-| 3 | USB-03 | Add `localPipeline.sh`. CI runs it on every push and pull request. | The script passes locally and the `ci` workflow passes on GitHub. | Open |
-| 4 | USB-06 | Update the README, docs and badges for the standalone repository. | No doc points to the monorepo path or the old tag prefix. | Open |
+| 3 | USB-03 | Add `localPipeline.sh`. CI runs it on every push and pull request. | The script passes locally and the `ci` workflow passes on GitHub. | Done |
+| 4 | USB-06 | Update the README, docs and badges for the standalone repository. | No doc points to the monorepo path or the old tag prefix. | Done |
 | 5 | USB-06 | Replace the monorepo folder with a link to this repository. | The old folder holds only a README with the link. | Open |
 | 6 | USB-03 | Update all pinned dependencies to the latest stable releases. | The full pipeline passes with the new pins. | Open |
 | 7 | USB-03 | Review the branch and fix every finding. | The review lists no open finding. | Open |

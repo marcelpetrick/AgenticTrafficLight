@@ -1,10 +1,11 @@
-# Cleware USB traffic light
+# Agentic Traffic Light
 
-[![Pipeline status](https://github.com/marcelpetrick/codingWithGPT/actions/workflows/usb-traffic-light.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/codingWithGPT/actions/workflows/usb-traffic-light.yml)
+[![Pipeline status](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![Latest release: v0.4.1](https://img.shields.io/badge/latest%20release-v0.4.1-blue)](https://github.com/marcelpetrick/codingWithGPT/releases/tag/usb-traffic-light-v0.4.1)
+[![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
 
-Control a Cleware USB-Ampel on Linux from Python. The light has red, yellow and green channels.
+Show the state of your local Claude and Codex agents on a Cleware USB-Ampel traffic light.
+Control the light on Linux from Python. The light has red, yellow and green channels.
 
 ## Hardware and firmware
 
@@ -79,7 +80,7 @@ With one accessible light, use `./USBswitchCmd r y` for red and yellow or `./USB
 ## Setup and use
 
 Linux with Python 3.14 is the supported target. The program uses only the standard library.
-Run the commands from this directory.
+Run the commands from the repository root.
 
 ![Terminal output from the Python command help](docs/cli-help.png)
 
@@ -157,7 +158,9 @@ See [agent status](docs/agent-status.md) for installation, color priority and co
 
 ## Build and test
 
-Run these commands from a clean source checkout with Python 3.14.10 and Git.
+Run `./localPipeline.sh` from a clean clone. You need Python 3.14.10, Git, curl, ShellCheck and systemd `udevadm`.
+The script installs the pinned tools in `.venv` and stops at the first failure. It prints `All checks passed` at the end.
+The script runs these steps:
 
 ```sh
 python3 -m venv .venv
@@ -166,7 +169,8 @@ python -m pip install --only-binary=:all: -r requirements-dev.txt
 ruff check traffic_light.py agent_status.py tests tools
 black --check traffic_light.py agent_status.py tests tools
 pymarkdown --config .pymarkdown.json scan README.md docs
-yamllint --strict ../.github/workflows/usb-traffic-light.yml
+yamllint --strict .github .yamllint
+shellcheck localPipeline.sh
 udevadm verify udev/70-cleware-ampel.rules
 coverage erase
 coverage run --append -m unittest discover -s tests
@@ -181,9 +185,15 @@ python tools/build_release.py v0.0.0
 The tests check reports without a USB device. The release build runs the packaged command and checks the missing-device error.
 The build writes a Linux source archive, SHA-256 checksums, an SPDX SBOM and a changelog in `dist/`.
 The local build uses `v0.0.0` as a test version. For a release, use the version and the steps in the [work record](docs/requirements.md#ci-and-release-decisions).
-The workflow `.github/workflows/usb-traffic-light.yml` at the repository root runs these checks on GitHub.
+The workflow `.github/workflows/ci.yml` runs `localPipeline.sh` on every push and pull request.
 It also runs actionlint on its YAML and embedded shell commands.
 See the [architecture](docs/architecture.md) and [work record](docs/requirements.md).
+
+## History
+
+The project started in the [codingWithGPT](https://github.com/marcelpetrick/codingWithGPT) monorepo.
+Its history moved here on 2026-12-08 with authors, dates and messages kept.
+Releases v0.2.4 to v0.4.1 are on the [codingWithGPT releases page](https://github.com/marcelpetrick/codingWithGPT/releases) under the tag prefix `usb-traffic-light-`.
 
 ## License
 

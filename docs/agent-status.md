@@ -38,7 +38,7 @@ The monitor reads status. It sends output only to the USB light.
 
 ## Install and run
 
-Use Python 3.14 on Linux. Run the commands from the project directory.
+Use Python 3.14 on Linux. Run the commands from the repository root.
 
 1. Create the virtual environment and install the monitor dependency.
 
@@ -70,7 +70,7 @@ To run a released version instead of the working copy, install its archive. Repl
 ```sh
 D=~/.local/opt/cleware-traffic-light
 mkdir -p "$D/downloads/vX.Y.Z" && cd "$D/downloads/vX.Y.Z"
-gh release download usb-traffic-light-vX.Y.Z -R marcelpetrick/codingWithGPT
+gh release download vX.Y.Z -R marcelpetrick/AgenticTrafficLight
 sha256sum --check SHA256SUMS
 tar -xzf cleware-traffic-light-vX.Y.Z-linux.tar.gz -C "$D"
 cd "$D/cleware-traffic-light-vX.Y.Z-linux"

@@ -43,11 +43,12 @@ Use Python 3.14 for the verification and release pipeline.
 
 ## Resume here
 
-All requirements pass. Release `usb-traffic-light-v0.4.1` is on GitHub. It contains monitor 0.3.1.
+All requirements pass. Release `usb-traffic-light-v0.4.1` is on GitHub in `codingWithGPT`. It contains monitor 0.3.1.
+This repository tags the same commit as `v0.4.1`. See [PLAN.md](../PLAN.md) for the open steps of the standalone move.
 Monitor 0.3.1 fixes a false red from failed Codex sub-agents. See [review 2026-12-07](review_20261207.md).
 The local monitor runs from the released archive in `~/.local/opt/cleware-traffic-light`.
 
-No open items. The root workflow `.github/workflows/usb-traffic-light.yml` checks every push and pull request for this directory.
+The workflow `.github/workflows/ci.yml` runs `./localPipeline.sh` on every push and pull request.
 
 To check the light again:
 
@@ -73,21 +74,21 @@ The dependency lock contains the development and lint tools. The release does no
 The coverage gate counts all executable lines in `traffic_light.py` and `agent_status.py`.
 Build scripts, checks and fixtures are development tools outside the released application.
 
-The root workflow checks pushes to `master` and pull requests that change this directory.
+The workflow runs `./localPipeline.sh` on every push and pull request.
 The release job uses GitHub's `GH_TOKEN` from the workflow context. No project secrets are required.
-It starts on tags such as `usb-traffic-light-v1.2.3`. Use the major, minor and patch rules in Semantic Versioning.
+The release job starts on tags such as `v1.2.3`. Use the major, minor and patch rules in Semantic Versioning.
 The changelog selects Conventional Commit subjects since the highest reachable previous release tag.
-The prefix keeps the project tags apart from other projects in the monorepo. The job removes it before the build.
+The monorepo used the tag prefix `usb-traffic-light-`. The standalone repository uses plain tags.
 
 To release:
 
-1. Update the release badge in `README.md` and commit.
-2. Run `git tag usb-traffic-light-vX.Y.Z` and push the tag.
+1. Run `./localPipeline.sh`. Look for `All checks passed`.
+2. Run `git tag -a vX.Y.Z -m "Agentic Traffic Light vX.Y.Z"` and push the tag.
 3. Wait for the release job. It builds the archive, checks it and creates the GitHub release.
 
 Both Mermaid views rendered with Mermaid CLI 12.2.0 and Chromium.
 They describe the Python process and the Linux HID driver observed on the host.
-GitHub rendering and the hosted workflow run remain unverified in the directory checkout.
+GitHub renders both views in this repository.
 
 ## Commit review
 
