@@ -5,6 +5,7 @@ import io
 import json
 import subprocess
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from threading import Thread
@@ -129,9 +130,15 @@ class StatusTest(unittest.TestCase):
                 (home / name).mkdir()
             codex = Mock()
             codex.status.return_value = [State.RUNNING]
-            with patch.object(
-                monitor, "claude_status", side_effect=([State.WAITING], OSError())
-            ):
+            replies = {".claude": [State.WAITING], ".claude-dmo": OSError()}
+
+            def claude_status(root, _now):
+                reply = replies[root.name]
+                if isinstance(reply, Exception):
+                    raise reply
+                return reply
+
+            with patch.object(monitor, "claude_status", side_effect=claude_status):
                 self.assertEqual(
                     monitor.read_profiles(home, {"codex": codex}, 10),
                     {
@@ -172,6 +179,24 @@ class StatusTest(unittest.TestCase):
                 cache.write_text("broken", encoding="utf-8")
                 run.return_value.stdout = '[{"status":"busy"}]'
                 self.assertEqual(monitor.claude_status(home, 20), [State.RUNNING])
+
+    def test_profiles_are_read_at_the_same_time(self):
+        # Each read waits for the other, so a serial scan breaks the barrier.
+        barrier = threading.Barrier(2, timeout=2)
+
+        def claude_status(_root, _now):
+            barrier.wait()
+            return [State.RUNNING]
+
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            for name in (".claude", ".claude-dmo"):
+                (home / name).mkdir()
+            with patch.object(monitor, "claude_status", side_effect=claude_status):
+                self.assertEqual(
+                    monitor.read_profiles(home, {}, 10),
+                    {"claude": [State.RUNNING], "claude-dmo": [State.RUNNING]},
+                )
 
 
 class CodexSocketTest(unittest.TestCase):

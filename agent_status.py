@@ -8,6 +8,7 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from enum import StrEnum
 from pathlib import Path
 
@@ -266,19 +267,30 @@ def codex_quota(quota, now):
     )
 
 
+def read_profile(name, root, codex, now):
+    try:
+        return codex[name].status(now) if name in codex else claude_status(root, now)
+    except READ_ERRORS:
+        return [State.UNKNOWN]
+
+
 def read_profiles(home, codex, now):
-    result = {}
-    for name in ("claude", "claude-dmo", "codex", "codex-dmo"):
-        root = home / f".{name}"
-        if not root.is_dir():
-            continue
-        try:
-            result[name] = (
-                codex[name].status(now) if name in codex else claude_status(root, now)
-            )
-        except READ_ERRORS:
-            result[name] = [State.UNKNOWN]
-    return result
+    """Read the profiles at the same time, so the slowest one sets the scan time."""
+    roots = {
+        name: root
+        for name in ("claude", "claude-dmo", "codex", "codex-dmo")
+        if (root := home / f".{name}").is_dir()
+    }
+    pool = ThreadPoolExecutor(max_workers=len(roots) or 1)
+    try:
+        futures = {
+            name: pool.submit(read_profile, name, root, codex, now)
+            for name, root in roots.items()
+        }
+        return {name: future.result() for name, future in futures.items()}
+    finally:
+        # On Ctrl+C, do not wait for a slow CLI before the light is switched off.
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def show_color(color, port=None):
