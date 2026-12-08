@@ -24,9 +24,9 @@ stamp="$(cat .python-version requirements-dev.txt requirements-monitor.txt | sha
 if [ ! -x .venv/bin/python ] || [ "$(cat .venv/.pipeline-stamp 2>/dev/null)" != "$stamp" ]; then
   rm -rf .venv
   "$PYTHON" -m venv .venv
+  .venv/bin/python -m pip install --quiet --only-binary=:all: -r requirements-dev.txt
+  printf '%s\n' "$stamp" > .venv/.pipeline-stamp
 fi
-.venv/bin/python -m pip install --quiet --only-binary=:all: -r requirements-dev.txt
-printf '%s\n' "$stamp" > .venv/.pipeline-stamp
 export PATH="$PWD/.venv/bin:$PATH"
 
 step "Lint and format checks"
