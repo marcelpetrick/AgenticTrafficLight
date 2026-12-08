@@ -52,7 +52,7 @@ class ReleaseArchiveTest(unittest.TestCase):
                 }
             self.assertEqual(packaged, set(files))
 
-    def test_changelog_starts_after_the_prefixed_previous_release(self):
+    def test_changelog_starts_after_the_previous_release(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             self.git(root, "init", "--quiet")
@@ -63,11 +63,11 @@ class ReleaseArchiveTest(unittest.TestCase):
             )
             self.git(root, "add", ".")
             self.commit(root, "feat(usb): first release")
-            self.git(root, "tag", "usb-traffic-light-v1.0.0")
+            self.git(root, "tag", "v1.0.0")
             (root / "README.md").write_text("Changed.\n", encoding="utf-8")
             self.git(root, "add", "README.md")
             self.commit(root, "fix(usb): second release")
-            self.git(root, "tag", "usb-traffic-light-v1.1.0")
+            self.git(root, "tag", "v1.1.0")
 
             with patch.object(build_release, "ROOT", root):
                 build_release.build_release("v1.1.0", root / "dist")

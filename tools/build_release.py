@@ -17,8 +17,6 @@ ROOT = Path(__file__).resolve().parents[1]
 LICENSE = "GPL-3.0-or-later"
 SEMVER = re.compile(r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)")
 CONVENTIONAL_COMMIT = re.compile(r"^[a-z]+(?:\([^)]*\))?!?: .+")
-# The monorepo prefixes the project's release tags.
-TAG_PREFIX = "usb-traffic-light-"
 
 
 def git(*args):
@@ -49,8 +47,7 @@ def build_release(tag, output):
     for candidate in git(
         "tag", "--merged", "HEAD", "--sort=-version:refname"
     ).splitlines():
-        version = candidate.removeprefix(TAG_PREFIX)
-        if version != tag and SEMVER.fullmatch(version):
+        if candidate != tag and SEMVER.fullmatch(candidate):
             history = f"{candidate}..HEAD"
             break
     changes = git("log", "--format=%s", history, "--", ".").splitlines()
