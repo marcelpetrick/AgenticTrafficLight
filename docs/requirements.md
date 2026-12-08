@@ -71,7 +71,8 @@ The live `cycle` command reached the correct device path. Linux denied access be
 Use one Linux archive for Python 3.14.10. The distro supplies the kernel HID driver.
 The archive contains the controller, license and user documentation. Manual control uses the standard library. The optional monitor uses the pinned WebSocket dependency.
 The dependency lock contains the development and lint tools. The release does not ship them.
-The coverage gate counts all executable lines in `traffic_light.py` and `agent_status.py`.
+The coverage gate counts all executable lines and branches in `traffic_light.py` and `agent_status.py`.
+On 2026-12-08 the owner raised the gate from 99 % of lines to 100 % of lines and 100 % of branches.
 Build scripts, checks and fixtures are development tools outside the released application.
 
 The workflow runs `./localPipeline.sh` on every push and pull request.
