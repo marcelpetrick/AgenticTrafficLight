@@ -28,10 +28,11 @@ You look up from other work and know whether an agent is blocked, waits for an a
 | Red, steady | An agent is blocked: a system error, a blocked Codex goal, or a used-up quota or spend limit. | Open the blocked session and fix the cause. |
 | Yellow, blinking | An agent waits for your answer or approval. | Answer the question or approve the step. |
 | Red and blinking yellow | One agent is blocked and another waits for you. | Answer the waiting agent, then fix the blocker. |
-| Green | At least one agent works, and none is blocked or waiting. | Nothing. Let them work. |
+| Green | At least one agent works, none is blocked or waiting, and every profile can be read. | Nothing. Let them work. |
 | Off | All agents are idle, no session runs, or a profile cannot be read. | Start new work, or check the monitor output for `unavailable`. |
 
-Red wins over green and off. Yellow blinks beside red, so a question is never hidden. The light changes within about five seconds.
+Red wins over green and off. Yellow blinks beside red, so a question is never hidden. An unreadable profile turns green off, because the monitor cannot vouch for it.
+The monitor scans again five seconds after each scan ends. A scan usually takes well under a second, but a slow Claude CLI call can take up to 10 seconds.
 
 ## Quick start
 
@@ -93,7 +94,7 @@ Read each line from left to right:
 | Part | Example | Meaning |
 | --- | --- | --- |
 | Color | `yellow` | What the light shows now: `red`, `red+yellow`, `yellow`, `green` or `off`. |
-| Profile | `claude=idle,running,waiting` | One entry per session in that profile, sorted. `claude` and `claude-dmo` are Claude Code profiles, `codex` and `codex-dmo` are Codex profiles. A profile without sessions shows `idle`. |
+| Profile | `claude=idle,running,waiting` | One state per session in that profile, sorted. A used-up quota adds `blocked`, a failed read adds `unavailable`. `claude` and `claude-dmo` are Claude Code profiles, `codex` and `codex-dmo` are Codex profiles. A profile without sessions shows `idle`. |
 | USB note | `usb=busy` | Only when the write failed. `busy`: a `traffic_light.py` command holds the light. `unavailable`: the light is unplugged or not accessible. |
 | Counts | `shown=red:0,...,green:1` | How often each color started since the monitor started. A dry run says `planned=` instead. |
 
@@ -105,17 +106,17 @@ Read each line from left to right:
 | `waiting` | The session waits for your reply. | A thread waits for your approval or input. | Yellow, blinking |
 | `running` | The session works. | A thread is active. | Green |
 | `idle` | The session finished its turn or stopped. | A thread is idle or not loaded. A failed sub-agent also counts as idle, because its parent handles it. | Off |
-| `unavailable` | The CLI call failed or returned bad data. | The socket or a thread read failed. | Off, unless another session sets a color |
+| `unavailable` | The CLI call failed or returned bad data. | The socket or a thread read failed. | Off, unless another session is blocked or waiting. It also stops green. |
 
 ## What the monitor watches
 
 | Source | How the monitor reads it |
 | --- | --- |
 | Claude profiles `~/.claude` and `~/.claude-dmo` | `claude agents --json` for each profile. |
-| Claude quota | The `abtop-rate-limits.json` cache in each profile, written by the separate tool abtop. Without it, a Claude quota limit does not turn the light red. |
+| Claude quota | The `abtop-rate-limits.json` cache in each profile, written by the separate tool abtop. Without a cache file from the last five minutes, a Claude quota limit does not turn the light red. |
 | Codex profiles `~/.codex` and `~/.codex-dmo` | The local App Server socket: loaded threads, goals and, once a minute, the quota. A failed sub-agent does not turn the light red. |
 
-The monitor reads all profiles at the same time every five seconds. It writes only to the light.
+The monitor reads all profiles at the same time, five seconds after the previous scan ends. A quota counts only for a profile with at least one session. It writes only to the light.
 See [agent status](docs/agent-status.md) for the full color rules, detached start, released versions and options such as `--usb-port`.
 
 ## Control the light by hand
