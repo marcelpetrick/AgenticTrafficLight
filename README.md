@@ -4,6 +4,10 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
 
+![A USB traffic light beside a monitor that prints the agent monitor log](docs/agentic-traffic-light.jpg)
+
+Illustration from the blog post [USB Traffic Light for the agent fleet](https://marcelpetrick.bplaced.net/wp_solutionsnotcode/?p=2351).
+
 Show the state of your local Claude and Codex agents on a Cleware USB-Ampel traffic light.
 Control the light on Linux from Python. The light has red, yellow and green channels.
 
