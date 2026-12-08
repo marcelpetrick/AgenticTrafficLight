@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from concurrent.futures import Future
 from pathlib import Path
 from threading import Thread
 from unittest.mock import Mock, patch
@@ -16,6 +17,13 @@ from websockets.sync.server import unix_serve
 import agent_status as monitor
 import traffic_light as light
 from agent_status import State
+
+
+def run_now(function, *args):
+    """Run background work at once, so the blink tests stay deterministic."""
+    future = Future()
+    future.set_result(function(*args))
+    return future
 
 
 class StatusTest(unittest.TestCase):
@@ -616,6 +624,7 @@ class CliTest(unittest.TestCase):
                 monitor, "read_profiles", return_value={"claude": states}
             ) as read,
             patch.object(monitor, "show_color", side_effect=shows) as show,
+            patch.object(monitor, "run_in_background", side_effect=run_now),
             patch.object(
                 monitor.time, "sleep", side_effect=[None] * sleeps + [KeyboardInterrupt]
             ) as wait,
@@ -648,6 +657,21 @@ class CliTest(unittest.TestCase):
         ):
             monitor.blink("yellow", None, prefetch=lambda: events.append("scan"))
         self.assertEqual(events, ["off", "yellow"] * 4 + ["off", "scan", "yellow"])
+
+    def test_blink_continues_until_a_slow_scan_is_ready(self):
+        events = []
+        scan = Mock()
+        scan.done.side_effect = [False, True]
+        with (
+            patch.object(
+                monitor,
+                "show_color",
+                side_effect=lambda color, _port: events.append(color),
+            ),
+            patch.object(monitor.time, "sleep"),
+        ):
+            monitor.blink("yellow", None, prefetch=lambda: scan)
+        self.assertEqual(events, ["off", "yellow"] * 6)
 
     def test_a_question_blinks_yellow_beside_steady_red(self):
         shows, _, output = self.run_blinking([State.BLOCKED, State.WAITING])

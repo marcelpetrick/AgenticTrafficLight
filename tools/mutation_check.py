@@ -40,6 +40,11 @@ MONITOR_MUTATIONS = (
     ("waiting turns yellow", 'return "yellow"\n', 'return "green"\n'),
     ("never blink", "dark if step % 2 == 0 else color", "color"),
     (
+        "stop blinking before a slow scan is ready",
+        "(scan is not None and not scan.done())",
+        "False",
+    ),
+    (
         "scan after the blink",
         "if prefetch is not None and step == steps - 1:",
         "if False:",
@@ -47,7 +52,7 @@ MONITOR_MUTATIONS = (
     ("blink during a dry run", "if not args.dry_run and shown", "if shown"),
     (
         "keep blinking after a failed write",
-        "            time.sleep(BLINK_SECONDS * (steps - step - 1))\n            return\n",
+        "            time.sleep(BLINK_SECONDS * max(steps - step - 1, 0))\n            return\n",
         "            pass\n",
     ),
     ("ignore reset time", "and resets_at > now", "and resets_at >= now"),

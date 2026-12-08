@@ -113,7 +113,7 @@ Use the [udev setup](../README.md#setup-and-use) for USB access after replug.
 
 Red takes priority over green and off. Red does not hide a question: yellow blinks beside it. Yellow takes priority over off and green.
 A dry run never blinks. If a blink write fails, the monitor waits for the next scan.
-While yellow blinks, the next scan starts in the last dark phase, so every on phase lasts 0.5 s.
+While yellow blinks, the next scan runs in the background. The light keeps blinking until the scan is ready, so every on and off phase lasts 0.5 s.
 An ordinary idle chat adds no wait. A completed answer that ends in a question needs a structured wait signal to turn the light yellow.
 
 Claude uses `claude agents --json` with `CLAUDE_CONFIG_DIR` set to each profile. Each call can take up to 10 seconds.

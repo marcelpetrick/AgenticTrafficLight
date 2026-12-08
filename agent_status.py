@@ -310,20 +310,24 @@ def show_color(color, port=None):
 def blink(color, port, prefetch=None):
     """Blink the yellow part of color until the next scan. Other colors stay on.
 
-    Call prefetch before the last step, so the next scan runs while the light is
-    dark and the on phase after it stays at BLINK_SECONDS.
+    Call prefetch before the last step, so the next scan runs while the light
+    blinks. Keep blinking until that scan is ready, so no phase grows.
     """
     dark = color.removesuffix("yellow").removesuffix("+") or "off"
     steps = round(POLL_SECONDS / BLINK_SECONDS)
-    for step in range(steps):
+    scan = None
+    step = 0
+    # Stop only after an on step, and keep blinking while a slow scan runs.
+    while step < steps or step % 2 or (scan is not None and not scan.done()):
         if prefetch is not None and step == steps - 1:
-            prefetch()
+            scan = prefetch()
         time.sleep(BLINK_SECONDS)
         try:
             show_color(dark if step % 2 == 0 else color, port)
         except OSError:
-            time.sleep(BLINK_SECONDS * (steps - step - 1))
+            time.sleep(BLINK_SECONDS * max(steps - step - 1, 0))
             return
+        step += 1
 
 
 def main(argv=None):
@@ -353,6 +357,7 @@ def main(argv=None):
 
     def prefetch():
         pending.append(run_in_background(read_profiles, home, codex, time.time()))
+        return pending[-1]
 
     try:
         while True:
