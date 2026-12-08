@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,10 +89,23 @@ def run_tests(directory):
     )
 
 
+def run_mutation(case, targets):
+    filename, _label, before, after = case
+    source = (ROOT / filename).read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as temporary:
+        directory = Path(temporary)
+        (directory / "tests").mkdir()
+        for production_file in targets:
+            shutil.copyfile(ROOT / production_file, directory / production_file)
+            test_file = Path("tests") / f"test_{production_file}"
+            shutil.copyfile(ROOT / test_file, directory / test_file)
+        (directory / filename).write_text(
+            source.replace(before, after), encoding="utf-8"
+        )
+        return run_tests(directory)
+
+
 def main():
-    baseline = run_tests(ROOT)
-    if baseline.returncode:
-        sys.exit(baseline.stderr)
     survivors = []
     targets = {
         "traffic_light.py": USB_MUTATIONS,
@@ -102,21 +116,17 @@ def main():
         for filename, mutations in targets.items()
         for mutation in mutations
     ]
-    for filename, label, before, after in cases:
+    for filename, label, before, _after in cases:
         source = (ROOT / filename).read_text(encoding="utf-8")
         if source.count(before) != 1:
             sys.exit(f"Expected one match for mutation {label}")
-        with tempfile.TemporaryDirectory() as temporary:
-            directory = Path(temporary)
-            (directory / "tests").mkdir()
-            for production_file in targets:
-                shutil.copyfile(ROOT / production_file, directory / production_file)
-                test_file = Path("tests") / f"test_{production_file}"
-                shutil.copyfile(ROOT / test_file, directory / test_file)
-            (directory / filename).write_text(
-                source.replace(before, after), encoding="utf-8"
-            )
-            result = run_tests(directory)
+    with ThreadPoolExecutor() as pool:
+        baseline_run = pool.submit(run_tests, ROOT)
+        results = list(pool.map(lambda case: run_mutation(case, targets), cases))
+    baseline = baseline_run.result()
+    if baseline.returncode:
+        sys.exit(baseline.stderr)
+    for (_filename, label, _before, _after), result in zip(cases, results):
         if result.returncode == 0:
             survivors.append(label)
         elif "unittest.loader._FailedTest" not in result.stderr and (
