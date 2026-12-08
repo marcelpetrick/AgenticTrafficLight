@@ -6,6 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 PYTHON="${PYTHON:-python3}"
+PYTHON_VERSION="$(cat .python-version)"
 ACTIONLINT_VERSION=1.7.12
 ACTIONLINT_SHA256=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
 MARKDOWN=(README.md AGENTS.md PLAN.md docs)
@@ -14,10 +15,19 @@ PYTHON_SOURCES=(traffic_light.py agent_status.py tests tools)
 step() { printf '\n==> %s\n' "$1"; }
 
 step "Install the pinned dependencies"
-if [ ! -x .venv/bin/python ]; then
+found="$("$PYTHON" -c 'import platform; print(platform.python_version())')"
+if [ "$found" != "$PYTHON_VERSION" ]; then
+  echo "Python $PYTHON_VERSION is required, $PYTHON is $found. Set PYTHON to the right interpreter." >&2
+  exit 1
+fi
+# Rebuild the environment when the interpreter or a pin changes.
+stamp="$(cat .python-version requirements-dev.txt requirements-monitor.txt | sha256sum)"
+if [ ! -x .venv/bin/python ] || [ "$(cat .venv/.pipeline-stamp 2>/dev/null)" != "$stamp" ]; then
+  rm -rf .venv
   "$PYTHON" -m venv .venv
 fi
 .venv/bin/python -m pip install --quiet --only-binary=:all: -r requirements-dev.txt
+printf '%s\n' "$stamp" > .venv/.pipeline-stamp
 export PATH="$PWD/.venv/bin:$PATH"
 
 step "Lint and format checks"
