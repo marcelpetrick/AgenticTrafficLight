@@ -90,6 +90,14 @@ Both Mermaid views rendered with Mermaid CLI 12.2.0 and Chromium.
 They describe the Python process and the Linux HID driver observed on the host.
 GitHub renders both views in this repository.
 
+## Dependency updates
+
+On 2026-12-08 all 23 PyPI pins, `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 and actionlint 1.7.12 were the latest stable releases.
+
+| Deferred update | Blocker | Check to retry |
+| --- | --- | --- |
+| Python 3.14.10 to 3.15.2 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | Run `PYTHON=python3.15 ./localPipeline.sh` with `py315` in `pyproject.toml`. It fails at the install step today. |
+
 ## Commit review
 
 | Commit | Requirement | Findings and evidence |
