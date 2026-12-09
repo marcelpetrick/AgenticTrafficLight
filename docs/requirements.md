@@ -20,7 +20,7 @@ The attached light reports the requested steady channel states after the user gr
 | USB-03 | Owner, 2026-11-26; AGENTS.md, 2026-12-08 | High | Keep tests, documentation and release checks in this repository. | Use Python unittest, Ruff, Black, coverage.py and pinned check tools. `localPipeline.sh` runs every check. The GitHub Actions workflow `ci.yml` calls it. | Run `./localPipeline.sh` from a clean clone. Check the release archive, checksum, SBOM and changelog. Record the hosted workflow status. | `tests/test_build_release.py`, `tests/test_check_coverage.py`, `./localPipeline.sh` in the `ci` workflow. |
 | USB-04 | Owner, 2026-11-26 | Medium | Keep access after reboot and replug. | Install a udev rule for the USB-Ampel hidraw interface. Let systemd grant access to the active local login. | Verify the rule and simulate events for the light and an unrelated device. Replug after installation and check the account ACL. | `udevadm verify` in `./localPipeline.sh`. Replug ACL: manual, needs the light and a login seat. |
 | USB-05 | Owner, 2026-11-26 | High | Show the state of local agents. | Use the profile status interfaces and color priority in the [monitor work record](agent-status.md). | Verify mixed states and read back live USB output. | `tests/test_agent_status.py` (unit, socket integration and CLI end-to-end), `MONITOR_MUTATIONS` in `tools/mutation_check.py`. Live agents: manual, needs signed-in profiles. |
-| USB-06 | Owner, 2026-12-08 | High | Run the project as a standalone repository. | Import the history from `codingWithGPT` and leave a link there. See [PLAN.md](../PLAN.md). | `git log` shows the imported commits. No file points to the monorepo path. The monorepo folder links here. | Manual: `git log` and the link in `codingWithGPT`. Recorded in [PLAN.md](../PLAN.md). |
+| USB-06 | Owner, 2026-12-08 | High | Run the project as a standalone repository. | Import the history from `codingWithGPT` and leave a link there. See [the plan](plan.md). | `git log` shows the imported commits. No file points to the monorepo path. The monorepo folder links here. | Manual: `git log` and the link in `codingWithGPT`. Recorded in [the plan](plan.md). |
 | USB-07 | Owner, 2026-12-08 | High | Start the monitor only when the owner says so. | No systemd unit, autostart entry, cron job or udev `RUN` action. The udev rule only grants access. Start it by hand as in [agent status](agent-status.md#install-and-run). | The release archive and the udev rule contain nothing that starts a program. | `test_release_ships_nothing_that_starts_the_monitor` and `test_rule_check_finds_programs_and_units` in `tests/test_build_release.py`. |
 
 Choose one Linux source distribution for all supported CPU architectures.
@@ -45,7 +45,7 @@ Use Python 3.14 for the verification and release pipeline.
 ## Resume here
 
 Requirements USB-01 to USB-06 pass. The latest release is on the [releases page](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest).
-See [PLAN.md](../PLAN.md) for open steps. Releases up to v0.4.1 are in `codingWithGPT`.
+See [the plan](plan.md) for open steps. Releases up to v0.4.1 are in `codingWithGPT`.
 Monitor 0.3.1 fixes a false red from failed Codex sub-agents. See [review 2026-12-07](review_20261207.md).
 The local monitor runs from the released archive in `~/.local/opt/cleware-traffic-light`.
 

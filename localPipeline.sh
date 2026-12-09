@@ -10,7 +10,7 @@ PYTHON="${PYTHON:-python3}"
 PYTHON_VERSION="$(cat .python-version)"
 ACTIONLINT_VERSION=1.7.12
 SHELLCHECK_VERSION=0.12.0
-MARKDOWN=(README.md AGENTS.md PLAN.md docs)
+MARKDOWN=(README.md AGENTS.md docs)
 PYTHON_SOURCES=(traffic_light.py agent_status.py tests tools)
 
 step() { printf '\n==> %s\n' "$1"; }

@@ -2,7 +2,7 @@
 
 This plan tracks the move of the Cleware USB traffic light out of the
 `codingWithGPT` monorepo into this standalone repository.
-Each step names its requirement from [the work record](docs/requirements.md).
+Each step names its requirement from [the work record](requirements.md).
 A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 
 ## Steps
@@ -14,7 +14,7 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 3 | USB-03 | Add `localPipeline.sh`. CI runs it on every push and pull request. | The script passes locally and the `ci` workflow passes on GitHub. | Done |
 | 4 | USB-06 | Update the README, docs and badges for the standalone repository. | No doc points to the monorepo path or the old tag prefix. | Done |
 | 5 | USB-06 | Replace the monorepo folder with a link to this repository. | The old folder holds only a README with the link. | Done |
-| 6 | USB-03 | Update all pinned dependencies to the latest stable releases. | The full pipeline passes with the new pins. | Done: all pins current. Python 3.15 deferred, see [dependency updates](docs/requirements.md#dependency-updates). |
+| 6 | USB-03 | Update all pinned dependencies to the latest stable releases. | The full pipeline passes with the new pins. | Done: all pins current. Python 3.15 deferred, see [dependency updates](requirements.md#dependency-updates). |
 | 7 | USB-03 | Review the branch and fix every finding. | The review lists no open finding. | Done: findings 1 to 4 fixed. |
 | 8 | USB-03 | Reach 100 % line and branch coverage and kill every mutant. | The coverage gate and mutation check pass at 100 %. | Done: 339/339 lines, 116/116 branches, 21/21 mutants killed. |
 | 9 | USB-03 | Release the standalone version from a tag. | The GitHub release has the archive, checksums, SBOM and changelog. | Done: [v0.5.0](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.5.0). |
