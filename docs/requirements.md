@@ -69,7 +69,8 @@ The live `cycle` command reached the correct device path. Linux denied access be
 
 ## CI and release decisions
 
-Use one Linux archive for Python 3.14.11. The distro supplies the kernel HID driver.
+Use one Linux archive for Python 3.14. Build and verify it with the version in
+`.python-version`. The distro supplies the kernel HID driver.
 The archive contains the controller, license and user documentation. Manual control uses the standard library. The optional monitor uses the pinned WebSocket dependency.
 The dependency lock contains the development and lint tools. The release does not ship them.
 The coverage gate counts all executable lines and branches in `traffic_light.py` and `agent_status.py`.

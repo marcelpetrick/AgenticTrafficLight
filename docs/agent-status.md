@@ -37,12 +37,13 @@ The monitor reads status. It sends output only to the USB light.
 
 ## Install and run
 
-Use Python 3.14.11 on Linux (see `.python-version`). Run the commands from the repository root.
+Use Python 3.14 on Linux. The [development pipeline](../README.md#build-and-test)
+requires an exact patch version. Run the commands from the repository root.
 
 1. Create the virtual environment and install the monitor dependency.
 
    ```sh
-   python3 -m venv .venv
+   python3.14 -m venv .venv
    .venv/bin/python -m pip install -r requirements-monitor.txt
    ```
 
@@ -73,7 +74,7 @@ gh release download vX.Y.Z -R marcelpetrick/AgenticTrafficLight
 sha256sum --check SHA256SUMS
 tar -xzf cleware-traffic-light-vX.Y.Z-linux.tar.gz -C "$D"
 cd "$D/cleware-traffic-light-vX.Y.Z-linux"
-python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-monitor.txt
+python3.14 -m venv .venv && .venv/bin/python -m pip install -r requirements-monitor.txt
 ln -sfn cleware-traffic-light-vX.Y.Z-linux "$D/current"
 pkill -f 'python agent_status.py'
 cd "$D/current" && setsid nohup .venv/bin/python agent_status.py > "$D/monitor.log" 2>&1 < /dev/null &
@@ -89,7 +90,7 @@ The monitor prints its Semantic Version at startup and with `--version`.
 It adds the color counts at the end of each status line.
 
 ```text
-Cleware agent monitor 0.6.1
+Cleware agent monitor 0.6.2
 red+yellow claude=blocked claude-dmo=waiting codex=running codex-dmo=idle shown=red:1,red+yellow:1,yellow:0,green:2,off:0
 ```
 
