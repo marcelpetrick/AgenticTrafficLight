@@ -12,6 +12,12 @@ on:
 permissions:
   contents: read
 
+# actions/checkout runs git init. Name its first branch, so git prints no hint.
+env:
+  GIT_CONFIG_COUNT: 1
+  GIT_CONFIG_KEY_0: init.defaultBranch
+  GIT_CONFIG_VALUE_0: master
+
 jobs:
   check:
     runs-on: ubuntu-24.04
