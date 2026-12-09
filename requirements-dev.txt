@@ -18,7 +18,7 @@ pathspec==1.1.1
     # via
     #   black
     #   yamllint
-platformdirs==4.14.9
+platformdirs==4.14.10
     # via black
 py-walk==0.3.3
     # via

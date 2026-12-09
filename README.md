@@ -5,7 +5,7 @@
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
 [![Coverage: 100% lines and branches](https://img.shields.io/badge/coverage-100%25%20lines%20%26%20branches-brightgreen)](docs/requirements.md#ci-and-release-decisions)
 [![Mutants: all killed](https://img.shields.io/badge/mutants-all%20killed-brightgreen)](tools/mutation_check.py)
-[![Python 3.14.10](https://img.shields.io/badge/python-3.14.10-3776AB?logo=python&logoColor=white)](.python-version)
+[![Python 3.14.11](https://img.shields.io/badge/python-3.14.11-3776AB?logo=python&logoColor=white)](.python-version)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#quick-start)
 [![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
 [![Linter: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64)](https://github.com/astral-sh/ruff)
@@ -82,7 +82,7 @@ The monitor never starts by itself, also not after a reboot. You start it when y
 The monitor prints its version, then one line each time the state changes. Example output over a few minutes:
 
 ```text
-Cleware agent monitor 0.6.0
+Cleware agent monitor 0.6.1
 green claude=idle,running,running claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:0,green:1,off:0
 yellow claude=idle,running,waiting claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:1,green:1,off:0
 red+yellow claude=blocked,waiting claude-dmo=idle codex=running codex-dmo=idle shown=red:0,red+yellow:1,yellow:1,green:1,off:0
@@ -174,7 +174,7 @@ The light is a Cleware USB-Ampel (`0d50:0008`) with red, yellow and green channe
 ## Build and test
 
 Run `./localPipeline.sh` from a clean clone. It stops at the first failure and prints `==> All checks passed` at the end.
-You need Python 3.14.10 (see `.python-version`), Git, curl, tar and systemd 254 or later for `udevadm verify`.
+You need Python 3.14.11 (see `.python-version`), Git, curl, tar and systemd 254 or later for `udevadm verify`.
 Set `PYTHON` when `python3` is another version, for example `PYTHON=python3.14 ./localPipeline.sh`.
 No secrets are needed. The script runs these steps in order. [localPipeline.sh](localPipeline.sh) is the reference.
 

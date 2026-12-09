@@ -69,7 +69,7 @@ The live `cycle` command reached the correct device path. Linux denied access be
 
 ## CI and release decisions
 
-Use one Linux archive for Python 3.14.10. The distro supplies the kernel HID driver.
+Use one Linux archive for Python 3.14.11. The distro supplies the kernel HID driver.
 The archive contains the controller, license and user documentation. Manual control uses the standard library. The optional monitor uses the pinned WebSocket dependency.
 The dependency lock contains the development and lint tools. The release does not ship them.
 The coverage gate counts all executable lines and branches in `traffic_light.py` and `agent_status.py`.
@@ -95,11 +95,11 @@ GitHub renders both views in this repository.
 
 ## Dependency updates
 
-On 2026-12-08 all 23 PyPI pins, `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 and actionlint 1.7.12 were the latest stable releases.
+On 2026-12-09 all 23 PyPI pins, Python 3.14.11, `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 and actionlint 1.7.12 were the latest stable releases.
 
 | Deferred update | Blocker | Check to retry |
 | --- | --- | --- |
-| Python 3.14.10 to 3.15.2 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | Run `PYTHON=python3.15 ./localPipeline.sh` with `py315` in `pyproject.toml`. It fails at the install step today. |
+| Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | Run `PYTHON=python3.15 ./localPipeline.sh` with `py315` in `pyproject.toml`. It fails at the install step today. |
 
 ## Commit review
 

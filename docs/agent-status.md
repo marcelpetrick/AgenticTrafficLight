@@ -37,7 +37,7 @@ The monitor reads status. It sends output only to the USB light.
 
 ## Install and run
 
-Use Python 3.14.10 on Linux (see `.python-version`). Run the commands from the repository root.
+Use Python 3.14.11 on Linux (see `.python-version`). Run the commands from the repository root.
 
 1. Create the virtual environment and install the monitor dependency.
 
@@ -89,7 +89,7 @@ The monitor prints its Semantic Version at startup and with `--version`.
 It adds the color counts at the end of each status line.
 
 ```text
-Cleware agent monitor 0.6.0
+Cleware agent monitor 0.6.1
 red+yellow claude=blocked claude-dmo=waiting codex=running codex-dmo=idle shown=red:1,red+yellow:1,yellow:0,green:2,off:0
 ```
 
