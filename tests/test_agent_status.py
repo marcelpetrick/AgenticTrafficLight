@@ -28,6 +28,23 @@ def run_now(function, *args):
     return future
 
 
+def within(seconds, function, *args):
+    """Run function in a helper thread. Fail if it is not done in time."""
+    outcome = Future()
+
+    def work():
+        try:
+            outcome.set_result(function(*args))
+        except BaseException as error:
+            outcome.set_exception(error)
+
+    threading.Thread(target=work, daemon=True).start()
+    try:
+        return outcome.result(timeout=seconds)
+    except TimeoutError:
+        raise AssertionError(f"not done after {seconds} s") from None
+
+
 def sleep_budget(calls=40):
     """Let a blink sleep a few times, then fail instead of looping forever."""
     return [None] * calls + [AssertionError("the blink never stopped")]
@@ -155,7 +172,7 @@ class StatusTest(unittest.TestCase):
 
             with patch.object(monitor, "claude_status", side_effect=claude_status):
                 self.assertEqual(
-                    monitor.read_profiles(home, {"codex": codex}, 10),
+                    within(5, monitor.read_profiles, home, {"codex": codex}, 10),
                     {
                         "claude": [State.WAITING],
                         "claude-dmo": [State.UNKNOWN],
@@ -235,7 +252,7 @@ class StatusTest(unittest.TestCase):
                 (home / name).mkdir()
             with patch.object(monitor, "claude_status", side_effect=claude_status):
                 self.assertEqual(
-                    monitor.read_profiles(home, {}, 10),
+                    within(5, monitor.read_profiles, home, {}, 10),
                     {"claude": [State.RUNNING], "claude-dmo": [State.RUNNING]},
                 )
 
@@ -432,6 +449,15 @@ class CodexSocketTest(unittest.TestCase):
 
 
 class CliTest(unittest.TestCase):
+
+    def setUp(self):
+        # A test that forgets to stop the loop fails instead of sleeping for real.
+        self.sleep_patch = patch.object(
+            monitor.time, "sleep", side_effect=sleep_budget()
+        )
+        self.sleep_patch.start()
+        self.addCleanup(patch.stopall)
+
     def test_dry_run_and_usb(self):
         with (
             patch.object(
@@ -566,6 +592,8 @@ class CliTest(unittest.TestCase):
             self.assertEqual(locked, [True, True, True])
 
     def test_busy_light_does_not_stall_the_monitor(self):
+        # The lock wait needs real time.
+        self.sleep_patch.stop()
         with tempfile.TemporaryDirectory() as directory:
             fixture = Path(directory) / "hid"
             fixture.touch()
@@ -809,6 +837,14 @@ def sent_requests(connection):
 class ContractTest(unittest.TestCase):
     """Pin the exact values that other programs and the operator rely on."""
 
+    def setUp(self):
+        # A test that forgets to stop the loop fails instead of sleeping for real.
+        self.sleep_patch = patch.object(
+            monitor.time, "sleep", side_effect=sleep_budget()
+        )
+        self.sleep_patch.start()
+        self.addCleanup(patch.stopall)
+
     def test_claude_states_by_state_or_status_alone(self):
         for row, expected in (
             ({"state": "working"}, State.RUNNING),
@@ -955,7 +991,9 @@ class ContractTest(unittest.TestCase):
         ):
             home = Path(directory)
             (home / ".codex-dmo").mkdir()
-            self.assertEqual(monitor.read_profiles(home, {}, 42), {"codex-dmo": []})
+            self.assertEqual(
+                within(5, monitor.read_profiles, home, {}, 42), {"codex-dmo": []}
+            )
         read.assert_called_once_with("codex-dmo", home / ".codex-dmo", {}, 42)
 
     def test_background_work_returns_its_result(self):
