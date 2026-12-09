@@ -21,6 +21,7 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 10 | USB-02, USB-05 | Fix the full-project review findings and the profiling bottlenecks. | The review findings are fixed and the pipeline passes. | Done |
 | 11 | USB-05 | Keep the yellow blink at 1 Hz across a scan. | The on phase after a scan lasts 0.5 s, not 0.5 s plus the scan time. | Done: the next scan runs during the blink, and the blink waits for it. A 2 s scan gave 0.50 s phases. |
 | 12 | USB-03 | Release the review fixes as v0.6.0. | The release passes and its monitor prints 0.6.0. | Done: [v0.6.0](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.0). |
+| 13 | USB-03 | Run the 2026-12-09 maintenance cycle and release it as v0.6.1. | Python 3.14.11, a mutmut gate at 98.34% or more, measured badges from GitHub Pages, and a green release. | Done: see [quality gates](quality.md) and [v0.6.1](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.1). |
 
 ## Decisions
 
