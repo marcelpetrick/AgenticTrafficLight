@@ -1,0 +1,56 @@
+# Quality gates
+
+This page records how the pipeline measures test quality, the verified baselines, and why each remaining mutant is accepted.
+`./localPipeline.sh` runs every gate. CI runs the same script on every push and pull request.
+
+## Coverage
+
+coverage.py measures `traffic_light.py` and `agent_status.py`, the shipped production code.
+Tests and the release tools in `tools/` are not shipped, so they are outside the measured scope.
+`tools/check_coverage.py` fails the pipeline below 100% of executable lines or 100% of branches.
+It compares the raw counts, so rounding cannot hide a missed line.
+
+| Metric | Baseline on 2026-12-09 |
+| --- | --- |
+| Executable lines | 378/378 (100%) |
+| Branches | 122/122 (100%) |
+
+## Mutation testing
+
+Two checks run after the tests.
+
+1. `tools/mutation_check.py` applies hand-written mutants to the key behaviors. Every one must be detected.
+2. `tools/mutation_score.py` runs [mutmut](https://github.com/boxed/mutmut) 3.10.0 over both production modules with the tests in `tests/test_traffic_light.py` and `tests/test_agent_status.py`.
+   It fails below the minimum score in `MINIMUM_SCORE`. That minimum is the verified baseline, and the project floor is 80%.
+
+The score is killed mutants divided by all mutants.
+Survived, timed-out, untested, suspicious and skipped mutants all count against it. No mutant is excluded.
+
+| Date | Killed | Total | Score | Minimum |
+| --- | --- | --- | --- | --- |
+| 2026-12-09, before new tests | 780 | 1032 | 75.58% | none |
+| 2026-12-09 | 1013 | 1030 | 98.35% | 98.34% |
+
+The release tests in `tests/test_build_release.py` read Git and the work tree.
+mutmut runs the tests in a copy without them, so those tests are not part of the mutation run.
+
+To see a mutant, run `.venv/bin/mutmut show <name>` after the pipeline.
+
+### Accepted mutants
+
+Each mutant below survives because no input can tell it apart from the original. The table states why.
+
+| Mutants | Change | Why it is equivalent |
+| --- | --- | --- |
+| `traffic_light.x_find_device__mutmut_11`, `_13`, `_19` | Read `uevent` with the locale encoding or `"UTF-8"` instead of `"utf-8"` | The names mean the same codec. The pipeline runs in a UTF-8 locale, where the locale encoding is UTF-8 too. `surrogateescape` keeps other bytes either way. |
+| `agent_status.x_claude_quota__mutmut_3`, `_8` | Read the abtop cache with the locale encoding or `"UTF-8"` | Same reason. The cache holds ASCII JSON. |
+| `agent_status.xǁCodexSourceǁ__init____mutmut_5` | Start `quota_expires` at 1 instead of 0 | Before the first quota read, `quota` is empty, and an empty quota never blocks. |
+| `agent_status.xǁCodexSourceǁ__init____mutmut_6` | Start `quota` as `None` instead of `{}` | `quota` is only read while `now < quota_expires`, and that holds only after a successful read replaced it. |
+| `agent_status.xǁCodexSourceǁstatus__mutmut_92` to `_95` | Change the text of "Invalid Codex thread list" | The same function catches the error and reports `unavailable`. The text is never shown. |
+| `agent_status.xǁCodexSourceǁstatus__mutmut_120` | Use `""` instead of `None` for a goal that could not be read | Both are not a `dict`, so the goal becomes `{}` either way. |
+| `agent_status.x_main__mutmut_64`, `_84` | Start `previous` or `last_shown` as `""` instead of `None` | A status line and a shown color are never empty, so the first comparison differs either way. |
+| `agent_status.x_main__mutmut_65`, `_130` | Use `""` instead of `None` for "no USB error yet" | An `OSError` text from the device is never empty, so the comparison gives the same result. |
+| `agent_status.x_main__mutmut_66` | Start `attempted_output` as `None` instead of `False` | Both are false in the only place that reads it. |
+
+When a change adds a surviving mutant, kill it with a test or add it here with the reason.
+When the score rises, raise `MINIMUM_SCORE` in the same commit.

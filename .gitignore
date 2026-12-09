@@ -6,3 +6,4 @@ dist/
 monitor.log
 .cache/
 .ruff_cache/
+reports/

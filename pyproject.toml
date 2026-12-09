@@ -15,3 +15,12 @@ disable_warnings = ["module-not-imported"]
 
 [tool.coverage.report]
 show_missing = true
+
+[tool.mutmut]
+source_paths = ["traffic_light.py", "agent_status.py"]
+# The release tests read Git and the work tree, which the mutant copy lacks.
+pytest_add_cli_args_test_selection = [
+    "tests/test_traffic_light.py",
+    "tests/test_agent_status.py",
+]
+mutants_dir = ".cache/mutants"

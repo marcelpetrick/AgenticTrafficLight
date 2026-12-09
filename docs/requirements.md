@@ -97,6 +97,8 @@ GitHub renders both views in this repository.
 
 On 2026-12-09 all 23 PyPI pins, Python 3.14.11, `actions/checkout` v7.0.1, `actions/setup-python` v7.1.0 and actionlint 1.7.12 were the latest stable releases.
 
+On 2026-12-09 the mutation gate added mutmut 3.10.0, pytest 9.2.0 and their dependencies to `requirements-dev.txt`. They are development tools under MIT, BSD-2-Clause or BSD-3-Clause and are not shipped. See [quality gates](quality.md).
+
 | Deferred update | Blocker | Check to retry |
 | --- | --- | --- |
 | Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | Run `PYTHON=python3.15 ./localPipeline.sh` with `py315` in `pyproject.toml`. It fails at the install step today. |

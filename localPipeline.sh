@@ -91,6 +91,7 @@ grep --quiet --fixed-strings "badge/python-$PYTHON_VERSION-" README.md \
   || { echo "The README Python badge does not show $PYTHON_VERSION." >&2; exit 1; }
 
 step "Tests and coverage"
+rm -rf reports
 coverage erase
 coverage run --append -m unittest discover -s tests
 coverage run --append traffic_light.py --help >/dev/null
@@ -99,7 +100,10 @@ coverage report --precision=2
 coverage json -o - | python tools/check_coverage.py
 
 step "Mutation tests"
+# Hand-written mutants for the key behaviors must all be detected.
 python tools/mutation_check.py
+# mutmut mutates every statement. tools/mutation_score.py holds the minimum score.
+python tools/mutation_score.py
 
 step "Build and check the release archive"
 rm -rf dist
