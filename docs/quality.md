@@ -54,3 +54,13 @@ Each mutant below survives because no input can tell it apart from the original.
 
 When a change adds a surviving mutant, kill it with a test or add it here with the reason.
 When the score rises, raise `MINIMUM_SCORE` in the same commit.
+
+## Published metrics
+
+CI publishes the measured values from `master` to GitHub Pages at <https://marcelpetrick.github.io/AgenticTrafficLight/>.
+The page lists the counts, the commit, and every mutant that was not killed.
+The README badges read the Shields.io endpoint files in `badges/` on that site, so they show the last measured values, not targets.
+CI never commits to `master` to update them.
+
+`tools/check_coverage.py` writes `reports/coverage.json`, `tools/mutation_score.py` writes `reports/mutation.json`, and `tools/quality_site.py` builds `reports/site` from both.
+To check the site locally, run the pipeline and open `reports/site/index.html`.

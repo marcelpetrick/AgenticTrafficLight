@@ -4,13 +4,14 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 GATE = Path(__file__).resolve().parents[1] / "tools" / "check_coverage.py"
 
 
-def run_gate(lines, statements, branches, branch_total):
+def run_gate(lines, statements, branches, branch_total, *args):
     report = {
         "totals": {
             "covered_lines": lines,
@@ -20,7 +21,7 @@ def run_gate(lines, statements, branches, branch_total):
         }
     }
     return subprocess.run(
-        [sys.executable, GATE],
+        [sys.executable, GATE, *args],
         input=json.dumps(report),
         capture_output=True,
         text=True,
@@ -45,6 +46,19 @@ class CoverageGateTest(unittest.TestCase):
         result = run_gate(339, 339, 115, 116)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("branch coverage is below 100%", result.stderr)
+
+    def test_writes_the_counts_for_the_badges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / "reports" / "coverage.json"
+            result = run_gate(338, 339, 116, 116, report)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(
+                json.loads(report.read_text(encoding="utf-8")),
+                {
+                    "lines": {"covered": 338, "total": 339, "percent": 99.71},
+                    "branches": {"covered": 116, "total": 116, "percent": 100.0},
+                },
+            )
 
     def test_empty_report_fails(self):
         result = run_gate(0, 0, 0, 0)

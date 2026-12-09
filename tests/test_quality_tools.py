@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Check the mutation gate with small inputs."""
+"""Check the mutation gate and the quality site with small inputs."""
 
 import json
 import subprocess
@@ -10,7 +10,7 @@ from fractions import Fraction
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import mutation_score
+from tools import mutation_score, quality_site
 
 RESULTS = """\
     traffic_light.x_main__mutmut_1: killed
@@ -82,6 +82,59 @@ class MutationScoreTest(unittest.TestCase):
             patch("builtins.print"),
         ):
             self.assertEqual(mutation_score.main(), "mutmut failed with exit code 2")
+
+
+class QualitySiteTest(unittest.TestCase):
+    def test_builds_one_endpoint_per_metric_and_an_index(self):
+        coverage = {
+            "lines": {"covered": 378, "total": 378, "percent": 100.0},
+            "branches": {"covered": 121, "total": 122, "percent": 99.18},
+        }
+        mutation = {
+            "killed": 85,
+            "total": 100,
+            "score": 85.0,
+            "not_killed": ["agent_status.x_main__mutmut_1: survived <&>"],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            site = Path(directory)
+            quality_site.build(coverage, mutation, "abc123", site)
+            badge = json.loads(
+                (site / "badges" / "mutation-score.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                badge,
+                {
+                    "schemaVersion": 1,
+                    "label": "mutation score",
+                    "message": "85.00%",
+                    "color": "yellow",
+                },
+            )
+            branch = json.loads(
+                (site / "badges" / "branch-coverage.json").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                (branch["message"], branch["color"]), ("99.18%", "brightgreen")
+            )
+            page = (site / "index.html").read_text(encoding="utf-8")
+        self.assertIn("<code>abc123</code>", page)
+        self.assertIn("<td>Branch coverage</td><td>121/122</td><td>99.18%</td>", page)
+        self.assertIn("survived &lt;&amp;&gt;", page)
+
+    def test_colors_follow_the_score(self):
+        for percent, expected in (
+            (99, "brightgreen"),
+            (90, "green"),
+            (80, "yellow"),
+            (79.99, "red"),
+        ):
+            with self.subTest(percent=percent):
+                self.assertEqual(quality_site.color(percent), expected)
+
+    def test_commit_prefers_the_ci_sha(self):
+        with patch.dict(quality_site.os.environ, {"GITHUB_SHA": "cafe"}):
+            self.assertEqual(quality_site.commit(), "cafe")
 
 
 if __name__ == "__main__":
