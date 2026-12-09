@@ -3,8 +3,9 @@
 [![Pipeline status](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
-[![Coverage: 100% lines and branches](https://img.shields.io/badge/coverage-100%25%20lines%20%26%20branches-brightgreen)](docs/requirements.md#ci-and-release-decisions)
-[![Mutants: all killed](https://img.shields.io/badge/mutants-all%20killed-brightgreen)](tools/mutation_check.py)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fline-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fbranch-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fmutation-score.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
 [![Python 3.14.11](https://img.shields.io/badge/python-3.14.11-3776AB?logo=python&logoColor=white)](.python-version)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#quick-start)
 [![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
@@ -182,14 +183,17 @@ No secrets are needed. The script runs these steps in order. [localPipeline.sh](
 2. Fetch actionlint and ShellCheck into `.cache` and check their SHA-256 sums.
 3. Lint and format: Ruff, Black, PyMarkdown, yamllint, ShellCheck on every tracked `*.sh`, actionlint, `udevadm verify` and the README Python badge.
 4. Run the tests under coverage. The gate needs 100 % of lines and 100 % of branches.
-5. Run the mutation check. Every mutant must fail the tests.
-6. Build the release archive and check its checksums.
+5. Run the mutation checks. Every hand-written mutant must fail the tests. mutmut must reach the minimum score in `tools/mutation_score.py`.
+6. Build the quality evidence site in `reports/site`.
+7. Build the release archive and check its checksums.
 
 The tests check reports without a USB device. The release build runs the packaged command and checks the missing-device error.
 The build writes a Linux source archive, SHA-256 checksums, an SPDX SBOM and a changelog in `dist/`.
 The build takes its version from `__version__` in `agent_status.py`. A release tag must match it. For a release, use the version and the steps in the [work record](docs/requirements.md#ci-and-release-decisions).
 The workflow `.github/workflows/ci.yml` runs `localPipeline.sh` on every push and pull request.
 It also runs actionlint on its YAML and embedded shell commands.
+On `master`, CI publishes the measured coverage and mutation score to [GitHub Pages](https://marcelpetrick.github.io/AgenticTrafficLight/). The coverage and mutation badges show those values.
+See [quality gates](docs/quality.md) for the baselines and the accepted mutants.
 See the [architecture](docs/architecture.md) and [work record](docs/requirements.md).
 
 ## History
