@@ -63,3 +63,4 @@ CI never commits to `master` to update them.
 
 `tools/check_coverage.py` writes `reports/coverage.json`, `tools/mutation_score.py` writes `reports/mutation.json`, and `tools/quality_site.py` builds `reports/site` from both.
 To check the site locally, run the pipeline and open `reports/site/index.html`.
+The deploy step prints an upstream warning. See [MD-01](maintenance-deferrals.md).
