@@ -20,7 +20,7 @@ def find_device(serial, port=None):
     devices = []
     for entry in sorted(HIDRAW_SYSFS_DIR.glob("hidraw*")):
         try:
-            hid = (entry / "device").resolve(strict=True)
+            hid = (entry / "device").resolve()
             # Other HID devices may report names that are not valid UTF-8.
             uevent = (hid / "uevent").read_text(
                 encoding="utf-8", errors="surrogateescape"

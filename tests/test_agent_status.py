@@ -3,6 +3,8 @@ import contextlib
 import fcntl
 import io
 import json
+import os
+import re
 import subprocess
 import tempfile
 import threading
@@ -10,7 +12,7 @@ import unittest
 from concurrent.futures import Future
 from pathlib import Path
 from threading import Thread
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from websockets.sync.server import unix_serve
 
@@ -24,6 +26,11 @@ def run_now(function, *args):
     future = Future()
     future.set_result(function(*args))
     return future
+
+
+def sleep_budget(calls=40):
+    """Let a blink sleep a few times, then fail instead of looping forever."""
+    return [None] * calls + [AssertionError("the blink never stopped")]
 
 
 class StatusTest(unittest.TestCase):
@@ -620,8 +627,12 @@ class CliTest(unittest.TestCase):
 
     def run_blinking(self, states, shows=None, sleeps=10):
         with (
+            # A loop that never sleeps fails here instead of hanging.
             patch.object(
-                monitor, "read_profiles", return_value={"claude": states}
+                monitor,
+                "read_profiles",
+                side_effect=[{"claude": states}] * 20
+                + [AssertionError("the monitor never slept")],
             ) as read,
             patch.object(monitor, "show_color", side_effect=shows) as show,
             patch.object(monitor, "run_in_background", side_effect=run_now),
@@ -653,7 +664,7 @@ class CliTest(unittest.TestCase):
                 "show_color",
                 side_effect=lambda color, _port: events.append(color),
             ),
-            patch.object(monitor.time, "sleep"),
+            patch.object(monitor.time, "sleep", side_effect=sleep_budget()),
         ):
             monitor.blink("yellow", None, prefetch=lambda: events.append("scan"))
         self.assertEqual(events, ["off", "yellow"] * 4 + ["off", "scan", "yellow"])
@@ -668,7 +679,7 @@ class CliTest(unittest.TestCase):
                 "show_color",
                 side_effect=lambda color, _port: events.append(color),
             ),
-            patch.object(monitor.time, "sleep"),
+            patch.object(monitor.time, "sleep", side_effect=sleep_budget()),
         ):
             monitor.blink("yellow", None, prefetch=lambda: scan)
         self.assertEqual(events, ["off", "yellow"] * 6)
@@ -770,3 +781,316 @@ class CliTest(unittest.TestCase):
             check=True,
         )
         self.assertIn("--dry-run", result.stdout)
+
+
+def monitor_help():
+    """Return the monitor help with its line breaks removed."""
+    output = io.StringIO()
+    with (
+        patch.dict(os.environ, {"COLUMNS": "200"}),
+        contextlib.redirect_stdout(output),
+        contextlib.suppress(SystemExit),
+    ):
+        monitor.main(["--help"])
+    return " ".join(output.getvalue().split())
+
+
+def codex_connection(*responses):
+    """Return a fake App Server connection that answers in order."""
+    connection = Mock()
+    connection.recv.side_effect = [json.dumps(response) for response in responses]
+    return connection
+
+
+def sent_requests(connection):
+    return [json.loads(c.args[0]) for c in connection.send.call_args_list]
+
+
+class ContractTest(unittest.TestCase):
+    """Pin the exact values that other programs and the operator rely on."""
+
+    def test_claude_states_by_state_or_status_alone(self):
+        for row, expected in (
+            ({"state": "working"}, State.RUNNING),
+            ({"state": "done"}, State.IDLE),
+            ({"state": "stopped"}, State.IDLE),
+            ({"status": "idle"}, State.IDLE),
+        ):
+            with self.subTest(row=row):
+                self.assertEqual(monitor.claude_state(row), expected)
+
+    def test_codex_usage_limit_and_missing_flags(self):
+        self.assertEqual(
+            monitor.codex_state({"type": "idle"}, {"status": "usageLimited"}),
+            State.BLOCKED,
+        )
+        self.assertEqual(monitor.codex_state({"type": "active"}, {}), State.RUNNING)
+        with self.assertRaisesRegex(ValueError, "^Invalid Codex thread status$"):
+            monitor.codex_state(None, {})
+
+    def test_claude_quota_window_edges(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            cache = home / "abtop-rate-limits.json"
+            for window in ("five_hour", "seven_day"):
+                cache.write_text(
+                    json.dumps(
+                        {
+                            "updated_at": 100,
+                            window: {"used_percentage": 100, "resets_at": 1000},
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                with self.subTest(window=window):
+                    self.assertTrue(monitor.claude_quota(home, 100))
+                    self.assertTrue(monitor.claude_quota(home, 400))
+                    self.assertFalse(monitor.claude_quota(home, 401))
+
+    def test_claude_cli_call(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(monitor.subprocess, "run") as run,
+        ):
+            run.return_value.stdout = "[]"
+            monitor.claude_status(Path(directory), 0)
+            self.assertEqual(
+                run.call_args,
+                call(
+                    ["claude", "agents", "--json"],
+                    env={**os.environ, "CLAUDE_CONFIG_DIR": directory},
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    encoding="utf-8",
+                    timeout=10,
+                    check=True,
+                ),
+            )
+            run.return_value.stdout = "[1]"
+            with self.assertRaisesRegex(ValueError, "^Invalid Claude status$"):
+                monitor.claude_status(Path(directory), 0)
+
+    def test_codex_requests_and_connection(self):
+        connection = codex_connection(
+            {"id": 1, "result": {}},
+            {"id": 2, "result": {"data": ["thread"], "nextCursor": ""}},
+            {"id": 3, "result": {"thread": {"status": {"type": "idle"}}}},
+            {"id": 4, "result": {"goal": {"status": "blocked"}}},
+            {"id": 5, "result": {}},
+        )
+        with patch.object(monitor, "unix_connect") as connect:
+            connect.return_value.__enter__.return_value = connection
+            self.assertEqual(
+                monitor.CodexSource(Path("socket")).status(0), [State.BLOCKED]
+            )
+        self.assertEqual(
+            connect.call_args,
+            call("socket", uri="ws://localhost/", open_timeout=2, close_timeout=0.2),
+        )
+        requests = sent_requests(connection)
+        client = {"name": "cleware_status_light", "version": monitor.__version__}
+        self.assertEqual(requests[0]["params"], {"clientInfo": client})
+        self.assertEqual(
+            [(r.get("method"), r.get("params")) for r in requests[2:]],
+            [
+                ("thread/loaded/list", {}),
+                ("thread/read", {"threadId": "thread", "includeTurns": False}),
+                ("thread/goal/get", {"threadId": "thread"}),
+                ("account/rateLimits/read", {}),
+            ],
+        )
+
+    def test_codex_rpc_timeouts(self):
+        connection = codex_connection(
+            {"id": 1, "result": {}}, {"id": 2, "result": {"data": []}}
+        )
+        with (
+            patch.object(monitor, "unix_connect") as connect,
+            patch.object(
+                monitor.time, "monotonic", side_effect=[100, 100, 102.5, 106, 106]
+            ),
+        ):
+            connect.return_value.__enter__.return_value = connection
+            self.assertEqual(monitor.CodexSource(Path("socket")).status(0), [])
+        self.assertEqual(
+            [c.kwargs for c in connection.recv.call_args_list],
+            [{"timeout": 0.5}, {"timeout": 2}],
+        )
+
+    def test_codex_rpc_gives_up_at_its_deadline(self):
+        connection = codex_connection({"id": 1, "result": {}})
+        with (
+            patch.object(monitor, "unix_connect") as connect,
+            patch.object(monitor.time, "monotonic", side_effect=[100, 100, 103]),
+            self.assertRaisesRegex(TimeoutError, "^Codex response timed out$"),
+        ):
+            connect.return_value.__enter__.return_value = connection
+            monitor.CodexSource(Path("socket")).status(0)
+        connection.recv.assert_not_called()
+
+    def test_codex_protocol_errors(self):
+        for response, error in (
+            ([], "^Invalid Codex response object$"),
+            ({"id": 1, "error": {}}, "^Codex request failed: initialize$"),
+        ):
+            with (
+                self.subTest(error=error),
+                patch.object(monitor, "unix_connect") as connect,
+                self.assertRaisesRegex(ValueError, error),
+            ):
+                connect.return_value.__enter__.return_value = codex_connection(response)
+                monitor.CodexSource(Path("socket")).status(0)
+
+    def test_profiles_get_the_scan_time(self):
+        source = Mock()
+        source.status.return_value = []
+        self.assertEqual(monitor.read_profile("codex", None, {"codex": source}, 42), [])
+        source.status.assert_called_once_with(42)
+        with patch.object(monitor, "claude_status", return_value=[]) as status:
+            monitor.read_profile("claude", Path("root"), {}, 42)
+        status.assert_called_once_with(Path("root"), 42)
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(monitor, "read_profile", return_value=[]) as read,
+        ):
+            home = Path(directory)
+            (home / ".codex-dmo").mkdir()
+            self.assertEqual(monitor.read_profiles(home, {}, 42), {"codex-dmo": []})
+        read.assert_called_once_with("codex-dmo", home / ".codex-dmo", {}, 42)
+
+    def test_background_work_returns_its_result(self):
+        self.assertEqual(monitor.run_in_background(sum, (1, 2)).result(timeout=2), 3)
+
+    def test_show_color_opens_the_chosen_port_and_waits_briefly(self):
+        with (
+            patch.object(monitor, "open_device") as device,
+            patch.object(monitor, "set_lights") as lights,
+        ):
+            monitor.show_color("off", "1-2")
+            monitor.show_color("red+yellow", "1-2")
+        self.assertEqual(device.call_args_list, [call(port="1-2", wait=0.2)] * 2)
+        handle = device.return_value.__enter__.return_value
+        self.assertEqual(
+            lights.call_args_list,
+            [call(handle, ()), call(handle, ("red", "yellow"))],
+        )
+
+    def test_blink_without_prefetch_uses_the_port_and_stops(self):
+        with (
+            patch.object(
+                monitor.time, "sleep", side_effect=[None] * 10 + [AssertionError]
+            ),
+            patch.object(monitor, "show_color") as show,
+        ):
+            monitor.blink("yellow", "1-2")
+        self.assertEqual(show.call_count, 10)
+        self.assertEqual({c.args[1] for c in show.call_args_list}, {"1-2"})
+
+    def test_a_failed_blink_write_waits_out_the_rest_of_the_scan(self):
+        for failing_step, rest in ((3, 3.0), (9, 0.0)):
+            with (
+                self.subTest(step=failing_step),
+                patch.object(
+                    monitor.time, "sleep", side_effect=sleep_budget()
+                ) as sleep,
+                patch.object(
+                    monitor,
+                    "show_color",
+                    side_effect=[None] * failing_step + [OSError("unplugged")],
+                ),
+            ):
+                monitor.blink("yellow", None)
+            self.assertEqual(sleep.call_args_list[-1], call(rest))
+
+    def test_help_describes_every_option(self):
+        text = monitor_help()
+        for phrase in (
+            "Show the status of local Claude and Codex agents on a Cleware light.",
+            "Linux USB port path, for example 3-2.1.4",
+            "Check once and exit",
+            "Print status without writing to USB",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertRegex(text, rf"(?<!\S){re.escape(phrase)}(?!\S)")
+
+    def test_scan_uses_both_codex_sockets_and_the_current_time(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(monitor.Path, "home", return_value=Path(directory)),
+            patch.object(monitor, "CodexSource", side_effect=lambda path: path),
+            patch.object(monitor.time, "time", return_value=42),
+            patch.object(monitor, "read_profiles", return_value={"claude": []}) as read,
+            patch("builtins.print") as output,
+        ):
+            monitor.main(["--once", "--dry-run"])
+        home = Path(directory)
+        socket = "app-server-control/app-server-control.sock"
+        read.assert_called_once_with(
+            home,
+            {
+                "codex": home / ".codex" / socket,
+                "codex-dmo": home / ".codex-dmo" / socket,
+            },
+            42,
+        )
+        banner = f"Cleware agent monitor {monitor.__version__}"
+        totals = "planned=red:0,red+yellow:0,yellow:0,green:0,off:1"
+        self.assertEqual(
+            output.call_args_list,
+            [call(banner, flush=True), call(f"off claude=idle {totals}", flush=True)],
+        )
+
+    def test_prefetch_reads_with_the_same_sources_and_time(self):
+        with (
+            patch.object(monitor, "read_profiles", return_value={}) as read,
+            patch.object(monitor, "run_in_background", side_effect=run_now) as start,
+            patch.object(monitor.time, "time", return_value=42),
+            patch.object(monitor, "show_color"),
+            patch.object(monitor.time, "sleep", side_effect=KeyboardInterrupt),
+            patch.object(
+                monitor, "blink", side_effect=[None, KeyboardInterrupt]
+            ) as blink,
+            contextlib.redirect_stdout(io.StringIO()),
+            patch.object(monitor, "color_for", return_value="yellow"),
+        ):
+            monitor.main(["--usb-port", "1-2"])
+            color, port, prefetch = blink.call_args.args
+            self.assertEqual((color, port), ("yellow", "1-2"))
+            prefetch()
+        home, codex, now = read.call_args.args
+        self.assertEqual(
+            (home, set(codex), now), (Path.home(), {"codex", "codex-dmo"}, 42)
+        )
+        self.assertEqual(start.call_args.args[1:], read.call_args.args)
+
+    def test_usb_errors_are_flushed_and_cleanup_uses_the_port(self):
+        with (
+            patch.object(monitor, "read_profiles", return_value={"claude": []}),
+            patch.object(
+                monitor,
+                "show_color",
+                side_effect=[light.LightBusyError("busy"), OSError("gone")],
+            ) as show,
+            patch.object(monitor.time, "sleep", side_effect=KeyboardInterrupt),
+            patch("builtins.print") as output,
+        ):
+            monitor.main(["--usb-port", "1-2"])
+        self.assertEqual(show.call_args_list, [call("off", "1-2"), call("off", "1-2")])
+        errors = [c for c in output.call_args_list if "file" in c.kwargs]
+        self.assertEqual(
+            [(str(c.args[0]), c.kwargs["flush"]) for c in errors],
+            [("busy", True), ("gone", True)],
+        )
+        lines = [c.args[0] for c in output.call_args_list if "file" not in c.kwargs]
+        self.assertIn("usb=busy", lines[1].split())
+
+    def test_once_reports_the_usb_error_text(self):
+        with (
+            patch.object(monitor, "read_profiles", return_value={}),
+            patch.object(monitor, "show_color", side_effect=OSError("unplugged")),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+            self.assertRaises(SystemExit),
+        ):
+            monitor.main(["--once"])
+        self.assertEqual(errors.getvalue(), "unplugged\n")
