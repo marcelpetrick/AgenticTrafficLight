@@ -30,6 +30,7 @@ Survived, timed-out, untested, suspicious and skipped mutants all count against 
 | --- | --- | --- | --- | --- |
 | 2026-12-09, before new tests | 780 | 1032 | 75.58% | none |
 | 2026-12-09 | 1013 | 1030 | 98.35% | 98.34% |
+| 2026-12-09, UTF-8 and empty-error tests | 1018 | 1030 | 98.83% | 98.83% |
 
 The release tests in `tests/test_build_release.py` read Git and the work tree.
 mutmut runs the tests in a copy without them, so those tests are not part of the mutation run.
@@ -42,14 +43,12 @@ Each mutant below survives because no input can tell it apart from the original.
 
 | Mutants | Change | Why it is equivalent |
 | --- | --- | --- |
-| `traffic_light.x_find_device__mutmut_11`, `_13`, `_19` | Read `uevent` with the locale encoding or `"UTF-8"` instead of `"utf-8"` | The names mean the same codec. The pipeline runs in a UTF-8 locale, where the locale encoding is UTF-8 too. `surrogateescape` keeps other bytes either way. |
-| `agent_status.x_claude_quota__mutmut_3`, `_8` | Read the abtop cache with the locale encoding or `"UTF-8"` | Same reason. The cache holds ASCII JSON. |
+| `traffic_light.x_find_device__mutmut_19`, `agent_status.x_claude_quota__mutmut_8` | Read `uevent` or the abtop cache with `"UTF-8"` instead of `"utf-8"` | Both names select the same codec. The tests check the codec, not the spelling. |
 | `agent_status.xǁCodexSourceǁ__init____mutmut_5` | Start `quota_expires` at 1 instead of 0 | Before the first quota read, `quota` is empty, and an empty quota never blocks. |
 | `agent_status.xǁCodexSourceǁ__init____mutmut_6` | Start `quota` as `None` instead of `{}` | `quota` is only read while `now < quota_expires`, and that holds only after a successful read replaced it. |
 | `agent_status.xǁCodexSourceǁstatus__mutmut_92` to `_95` | Change the text of "Invalid Codex thread list" | The same function catches the error and reports `unavailable`. The text is never shown. |
 | `agent_status.xǁCodexSourceǁstatus__mutmut_120` | Use `""` instead of `None` for a goal that could not be read | Both are not a `dict`, so the goal becomes `{}` either way. |
 | `agent_status.x_main__mutmut_64`, `_84` | Start `previous` or `last_shown` as `""` instead of `None` | A status line and a shown color are never empty, so the first comparison differs either way. |
-| `agent_status.x_main__mutmut_65`, `_130` | Use `""` instead of `None` for "no USB error yet" | An `OSError` text from the device is never empty, so the comparison gives the same result. |
 | `agent_status.x_main__mutmut_66` | Start `attempted_output` as `None` instead of `False` | Both are false in the only place that reads it. |
 
 When a change adds a surviving mutant, kill it with a test or add it here with the reason.

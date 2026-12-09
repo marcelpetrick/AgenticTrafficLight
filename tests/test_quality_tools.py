@@ -66,7 +66,7 @@ class MutationScoreTest(unittest.TestCase):
             patch("builtins.print"),
         ):
             self.assertEqual(
-                mutation_score.main(), "Mutation score 40.00% is below 98.34%"
+                mutation_score.main(), "Mutation score 40.00% is below 98.83%"
             )
             report = json.loads(mutation_score.REPORT.read_text(encoding="utf-8"))
         self.assertEqual(run.call_args_list[1].args, ("results", "--all", "true"))

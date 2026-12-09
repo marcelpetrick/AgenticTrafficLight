@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "reports" / "mutation.json"
 # The verified baseline from docs/quality.md. Raise it when the score rises.
 # Lower it only with a decision recorded there.
-MINIMUM_SCORE = "98.34"
+MINIMUM_SCORE = "98.83"
 # The project-wide floor that no baseline may go below.
 FLOOR = "80"
 

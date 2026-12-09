@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import codecs
 import contextlib
 import fcntl
 import io
@@ -1121,6 +1122,37 @@ class ContractTest(unittest.TestCase):
         )
         lines = [c.args[0] for c in output.call_args_list if "file" not in c.kwargs]
         self.assertIn("usb=busy", lines[1].split())
+
+    def test_reads_the_quota_cache_as_utf8(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(
+                monitor.Path, "read_text", autospec=True, side_effect=Path.read_text
+            ) as read,
+        ):
+            (Path(directory) / "abtop-rate-limits.json").write_text(
+                "{}", encoding="utf-8"
+            )
+            monitor.claude_quota(Path(directory), 0)
+        encoding = read.call_args.kwargs.get("encoding")
+        self.assertEqual(codecs.lookup(encoding or "locale").name, "utf-8")
+
+    def test_an_error_without_text_is_still_reported_each_time(self):
+        with (
+            patch.object(monitor, "read_profiles", return_value={}),
+            patch.object(
+                monitor,
+                "show_color",
+                side_effect=[OSError(), None, OSError(), None],
+            ),
+            patch.object(
+                monitor.time, "sleep", side_effect=[None, None, KeyboardInterrupt]
+            ),
+            contextlib.redirect_stdout(io.StringIO()),
+            contextlib.redirect_stderr(io.StringIO()) as errors,
+        ):
+            monitor.main([])
+        self.assertEqual(errors.getvalue(), "\n\n")
 
     def test_once_reports_the_usb_error_text(self):
         with (

@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
+import codecs
 import contextlib
 import fcntl
 import io
@@ -327,6 +328,14 @@ class CommandsTest(unittest.TestCase):
     def test_serial_may_contain_an_equals_sign(self):
         other = self.add_device("key=value")
         self.assertEqual(light.find_device("key=value"), other)
+
+    def test_reads_uevent_as_utf8(self):
+        with patch.object(
+            light.Path, "read_text", autospec=True, side_effect=Path.read_text
+        ) as read:
+            light.find_device(None)
+        encoding = read.call_args.kwargs.get("encoding")
+        self.assertEqual(codecs.lookup(encoding or "locale").name, "utf-8")
 
     def test_device_permission_error(self):
         with patch.object(
