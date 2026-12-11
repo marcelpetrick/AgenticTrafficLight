@@ -90,7 +90,7 @@ The monitor prints its Semantic Version at startup and with `--version`.
 It adds the color counts at the end of each status line.
 
 ```text
-Cleware agent monitor 0.6.2
+Cleware agent monitor 0.6.3
 red+yellow claude=blocked claude-dmo=waiting codex=running codex-dmo=idle shown=red:1,red+yellow:1,yellow:0,green:2,off:0
 ```
 

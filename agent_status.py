@@ -18,7 +18,7 @@ from websockets.sync.client import unix_connect
 
 from traffic_light import LightBusyError, open_device, set_lights
 
-__version__ = "0.6.2"
+__version__ = "0.6.3"
 POLL_SECONDS = 5
 # Yellow blinks at 1 Hz between scans, so a question stays visible.
 BLINK_SECONDS = 0.5
