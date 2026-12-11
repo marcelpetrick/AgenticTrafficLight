@@ -102,7 +102,21 @@ On 2026-12-09 the mutation gate added mutmut 3.10.0, pytest 9.2.0 and their depe
 
 | Deferred update | Blocker | Check to retry |
 | --- | --- | --- |
-| Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | Run `PYTHON=python3.15 ./localPipeline.sh` with `py315` in `pyproject.toml`. It fails at the install step today. |
+| Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | In a temporary directory, run `python3 -m pip download --only-binary=:all: --python-version 3.15.3 pyjson5==2.0.1`. Retry the interpreter upgrade once a wheel is available. |
+
+## Maintenance on 2026-12-11
+
+The owner requested a public patch release under USB-03 and excluded mutation testing from the local maintenance run.
+GitHub still runs its established quality checks on `master` and version tags.
+
+The dependency review checked 36 PyPI pins against PyPI and checked the pinned Actions and binary tools against their upstream releases.
+[Ruff 0.17.7](https://pypi.org/project/ruff/0.17.7/) was the only compatible update.
+The [deferral register](maintenance-deferrals.md) records the Python and Pages findings.
+
+The v0.6.2 baseline passed its [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/48333990967) and [tag workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/48334414018).
+The clean-clone maintenance checks with Python 3.14.11 and Ruff 0.17.7 passed 119 tests and covered all 378 executable lines and 122 branches of the shipped Python modules.
+The archive passed both the packaged CLI smoke check and SHA-256 verification.
+To reproduce the coverage and release checks, run the pipeline described in [Build and test](../README.md#build-and-test).
 
 ## Commit review
 
@@ -113,6 +127,7 @@ On 2026-12-09 the mutation gate added mutmut 3.10.0, pytest 9.2.0 and their depe
 | `f9a7e2e5a4e656e999e224fdb9619886fd0616dd` | USB-03 | The clean clone passed dependency, lint, format, workflow syntax, coverage, mutation and archive checks. Hosted CI and release publishing remain unverified. |
 | `fdea77dc41baf25ae0cf72027f02286061612fbd` | USB-02 | The live input reports confirm the requested steady states. The flash interval needs visual confirmation. |
 | `281737ae2ce2ea2d5c5ceda4d05d91cbd6d12e52` | USB-04 | Rule simulation matched the light only. The clean clone passed the rule and workflow checks. The archive contained the rule and its checksum matched. |
+| `2c969e5dbd9125f6dd975409424f74e0cb5c613ac121584ec1a118738100064c` | USB-03 | The Ruff update passed lint, format, dependency and archive checks in an isolated clone. All 119 tests passed at the baseline line and branch coverage. |
 
 The clean clone used Python 3.14.10 and installed all 22 pinned development dependencies.
 The coverage gate counted 64 of 64 executable lines. The unit suite detected all six deliberate mutations.

@@ -83,7 +83,7 @@ The monitor never starts by itself, also not after a reboot. You start it when y
 The monitor prints its version, then one line each time the state changes. Example output over a few minutes:
 
 ```text
-Cleware agent monitor 0.6.3
+Cleware agent monitor 0.6.4
 green claude=idle,running,running claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:0,green:1,off:0
 yellow claude=idle,running,waiting claude-dmo=idle,running codex=idle,idle,running codex-dmo=idle shown=red:0,red+yellow:0,yellow:1,green:1,off:0
 red+yellow claude=blocked,waiting claude-dmo=idle codex=running codex-dmo=idle shown=red:0,red+yellow:1,yellow:1,green:1,off:0

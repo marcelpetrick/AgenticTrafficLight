@@ -22,7 +22,8 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 11 | USB-05 | Keep the yellow blink at 1 Hz across a scan. | The on phase after a scan lasts 0.5 s, not 0.5 s plus the scan time. | Done: the next scan runs during the blink, and the blink waits for it. A 2 s scan gave 0.50 s phases. |
 | 12 | USB-03 | Release the review fixes as v0.6.0. | The release passes and its monitor prints 0.6.0. | Done: [v0.6.0](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.0). |
 | 13 | USB-03 | Run the 2026-12-09 maintenance cycle and release it as v0.6.1. | Python 3.14.11, a mutmut gate at 98.83% or more, measured badges from GitHub Pages, and a green release. | Done: see [quality gates](quality.md) and [v0.6.1](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.1). |
-| 14 | USB-03, USB-07 | Verify the mutation baseline, deploy the latest verified archive locally, and prepare v0.6.2. | Pass the clean-checkout pipeline and the tag build. Verify the public release assets and confirm one local monitor can write to the light. | v0.6.1 deployed and verified locally. v0.6.2 release pending. |
+| 14 | USB-03, USB-07 | Verify the mutation baseline, deploy the latest verified archive locally, and prepare v0.6.2. | Pass the clean-checkout pipeline and the tag build. Verify the public release assets and confirm one local monitor can write to the light. | v0.6.1 deployed and verified locally. [v0.6.2](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.2) published with all four verified assets. |
+| 15 | USB-03 | Update the tool pins and release v0.6.4 from `master`. | Pass the clean-clone maintenance checks, keep 100% line and branch coverage, and verify the tag workflow and four public assets. | See [the maintenance record](requirements.md#maintenance-on-2026-12-11) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
 
 ## Decisions
 
