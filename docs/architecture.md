@@ -34,7 +34,7 @@ The monitor imports the device helpers of the CLI module. Neither keeps a projec
 ```mermaid
 flowchart TB
     operator(["Operator<br/>[Person]<br/>Chooses the colors or starts the monitor"])
-    subgraph host ["Cleware light controller [Software System]"]
+    subgraph host ["&nbsp;&nbsp;&nbsp;&nbsp;Cleware light controller<br/>&nbsp;&nbsp;&nbsp;&nbsp;[Software System]"]
         cli["Traffic light CLI<br/>[Container: Python]<br/>Builds one report per color"]
         monitor["Agent status monitor<br/>[Container: Python]<br/>Combines the four profile states"]
     end
@@ -43,8 +43,8 @@ flowchart TB
     codex["Codex App Server profiles<br/>[External System]<br/>Thread status and account limits"]
     kernel["Linux hidraw<br/>[External System]<br/>Routes reports to the USB device"]
     light["Cleware USB-Ampel<br/>[External System]<br/>Runs the device firmware"]
-    operator -- "Runs commands<br/>[Terminal]" --> cli
     operator -- "Starts monitoring<br/>[Terminal]" --> monitor
+    operator -- "Runs commands<br/>[Terminal]" --> cli
     monitor -- "Imports the device helpers<br/>[Python]" --> cli
     monitor -- "Reads agent state<br/>[CLI JSON]" --> claude
     monitor -- "Reads cached limits<br/>[JSON file]" --> abtop
