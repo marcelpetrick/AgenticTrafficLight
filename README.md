@@ -181,7 +181,7 @@ No secrets are needed. The script runs these steps in order. [localPipeline.sh](
 
 1. Check the Python version. Build `.venv` with the pinned tools when `.python-version` or a requirements file changes. Delete `.venv` to force a rebuild.
 2. Fetch actionlint and ShellCheck into `.cache` and check their SHA-256 sums.
-3. Lint and format: Ruff, Black, PyMarkdown, yamllint, ShellCheck on every tracked `*.sh`, actionlint, `udevadm verify` and the README Python badge.
+3. Lint and format: Ruff, Black, PyMarkdown, yamllint, ShellCheck on every tracked `*.sh`, actionlint, `udevadm verify` and the README Python badge. Then check that the [project history chart](#project-history) matches `HEAD`.
 4. Run the tests under coverage. The gate needs 100 % of lines and 100 % of branches.
 5. Run the mutation checks. Every hand-written mutant must fail the tests. mutmut must reach the minimum score in `tools/mutation_score.py`.
 6. Build the quality evidence site in `reports/site`.
@@ -196,7 +196,20 @@ On `master`, CI publishes the measured coverage and mutation score to [GitHub Pa
 See [quality gates](docs/quality.md) for the baselines and the accepted mutants.
 See the [architecture](docs/architecture.md) and [work record](docs/requirements.md).
 
-## History
+## Project history
+
+![Lines of code per area across the Agentic Traffic Light history](docs/history/loc-history.svg)
+
+The chart measures every first-parent commit from Git objects. It never checks out or changes the work tree.
+It stacks non-blank, non-comment lines for the light controller, the agent monitor, tests, tooling and documentation.
+The black line uses the right axis and shows tests divided by product code (controller and monitor).
+Red dashed lines are release tags. The blue line is the current version. The generated chart files are not counted.
+
+- Current counts: [docs/history/loc-current.md](docs/history/loc-current.md).
+- Refresh: run `git fetch --tags && .venv/bin/python tools/history_chart.py`, then commit both files with the change they describe. To add them to your last commit, run `git commit --amend --no-edit` after the script. The script reads `HEAD`, so commit first and generate second.
+- Check: `./localPipeline.sh` runs the script with `--check`. A stale chart stops the pipeline and CI.
+
+The chart and the table are documentation. The release archive does not ship them.
 
 The project started in the [codingWithGPT](https://github.com/marcelpetrick/codingWithGPT) monorepo.
 Its history moved here on 2026-12-08 with authors, dates and messages kept.

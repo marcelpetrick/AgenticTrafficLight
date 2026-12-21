@@ -90,6 +90,11 @@ missing_spdx="$(git ls-files -- '*.py' '*.sh' '*.yml' '*.toml' '*.txt' '*.rules'
 grep --quiet --fixed-strings "badge/python-$PYTHON_VERSION-" README.md \
   || { echo "The README Python badge does not show $PYTHON_VERSION." >&2; exit 1; }
 
+step "Check the project history chart"
+# The chart and table in docs/history must match HEAD. Regenerate them with
+# python tools/history_chart.py and commit them with the change.
+python tools/history_chart.py --check
+
 step "Tests and coverage"
 rm -rf reports
 coverage erase
