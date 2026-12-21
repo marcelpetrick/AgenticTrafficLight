@@ -131,6 +131,18 @@ The release is v0.7.0. The supported Python series changed, so the minor version
 The clean-clone pipeline on Python 3.15.3 passed 119 tests, covered all 378 executable lines and 122 branches, and killed 1018 of 1030 mutants (98.83%, the baseline).
 The [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/50765372150) passed. MD-01 still applies.
 
+## Maintenance cycle on 2026-12-21
+
+After v0.7.0, the owner ran the full repository maintenance cycle under USB-03.
+
+1. Release check: [v0.7.0](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.7.0) has four assets. Its [tag workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/50765854518) and [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/50765849401) passed.
+2. Dependencies: all 36 PyPI pins, Python 3.15.3, four Actions, actionlint and ShellCheck were the latest stable releases. Nothing changed.
+3. Documentation: the 12 Markdown files had no broken internal link or anchor. All 48 external links returned HTTP 200.
+   Mermaid CLI 12.2.0 rendered both C4 views. In the container view, the operator arrows crossed the boundary title. The edge order and title layout now keep them clear.
+4. README: all 12 badge images load. The coverage and mutation badges show the values CI measured for v0.7.0.
+5. Dependabot: alerts are on and GitHub lists no alert, pull request or issue.
+6. Gates: 100% of lines and branches, and 1018 of 1030 mutants killed (98.83%). Both match the baseline.
+
 ## Commit review
 
 | Commit | Requirement | Findings and evidence |
@@ -142,6 +154,7 @@ The [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actio
 | `281737ae2ce2ea2d5c5ceda4d05d91cbd6d12e52` | USB-04 | Rule simulation matched the light only. The clean clone passed the rule and workflow checks. The archive contained the rule and its checksum matched. |
 | `2c969e5dbd9125f6dd975409424f74e0cb5c613ac121584ec1a118738100064c` | USB-03 | The Ruff update passed lint, format, dependency and archive checks in an isolated clone. All 119 tests passed at the baseline line and branch coverage. |
 | `89463d3f106cfa1bb064c968873c02595061223a98e08da5b493843fdb189b2e` | USB-03 | The pin updates passed the full pipeline on Python 3.14.11. `pip check` passed on 3.15.3 and found no new transitive dependencies. Coverage and mutation score stayed at baseline. |
+| `9c69593609137d4fb0609b1b8c21ae09d48fb72a126c68733a3c93e3d3b4bdcd` | USB-03 | Only the edge order and boundary title changed. Mermaid CLI 12.2.0 rendered the view with no label overlap. Every relationship is unchanged. |
 | `f27a512bbf6dfa529634bf1c64aad2f70ad04926afa86e694a05ee48102b41e3` | USB-03 | The first 3.15.3 run failed one CLI error test on the new argparse hint. After the test update, the clean clone and the branch workflow passed. |
 
 The clean clone used Python 3.14.10 and installed all 22 pinned development dependencies.
