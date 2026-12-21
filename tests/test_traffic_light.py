@@ -262,7 +262,8 @@ class CommandsTest(unittest.TestCase):
         # An accepted value would blink forever. Fail instead of hanging.
         self.wait.side_effect = AssertionError("the command was accepted")
         self.check_cli_error(
-            "invalid choice: '0.3' (choose from '0.5', '1', '2')",
+            # Python 3.15 argparse suggests the closest choice.
+            "invalid choice: '0.3', maybe you meant '0.5'? (choose from '0.5', '1', '2')",
             "flash",
             "0.3",
             "red",

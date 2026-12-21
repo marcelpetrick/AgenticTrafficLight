@@ -16,7 +16,7 @@ Keep each profile separate. Ignore idle sessions that have finished their turn.
 A failed Codex sub-agent stays loaded in `systemError`. Count it as idle, because its parent thread handles the failure.
 A `systemError` on a user thread stays red.
 Use the Python `websockets` library for the Codex Unix socket protocol.
-Version 17.4 supports Python 3.14 and uses the BSD-3-Clause license.
+Version 17.4 supports Python 3.15 and uses the BSD-3-Clause license.
 The monitor reads status. It sends output only to the USB light.
 
 ## Status
@@ -37,13 +37,13 @@ The monitor reads status. It sends output only to the USB light.
 
 ## Install and run
 
-Use Python 3.14 on Linux. The [development pipeline](../README.md#build-and-test)
+Use Python 3.15 on Linux. The [development pipeline](../README.md#build-and-test)
 requires an exact patch version. Run the commands from the repository root.
 
 1. Create the virtual environment and install the monitor dependency.
 
    ```sh
-   python3.14 -m venv .venv
+   python3.15 -m venv .venv
    .venv/bin/python -m pip install -r requirements-monitor.txt
    ```
 
@@ -74,7 +74,7 @@ gh release download vX.Y.Z -R marcelpetrick/AgenticTrafficLight
 sha256sum --check SHA256SUMS
 tar -xzf cleware-traffic-light-vX.Y.Z-linux.tar.gz -C "$D"
 cd "$D/cleware-traffic-light-vX.Y.Z-linux"
-python3.14 -m venv .venv && .venv/bin/python -m pip install -r requirements-monitor.txt
+python3.15 -m venv .venv && .venv/bin/python -m pip install -r requirements-monitor.txt
 ln -sfn cleware-traffic-light-vX.Y.Z-linux "$D/current"
 pkill -f 'python agent_status.py'
 cd "$D/current" && setsid nohup .venv/bin/python agent_status.py > "$D/monitor.log" 2>&1 < /dev/null &

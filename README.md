@@ -6,7 +6,7 @@
 [![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fline-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
 [![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fbranch-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
 [![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fmutation-score.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
-[![Python 3.14.11](https://img.shields.io/badge/python-3.14.11-3776AB?logo=python&logoColor=white)](.python-version)
+[![Python 3.15.3](https://img.shields.io/badge/python-3.15.3-3776AB?logo=python&logoColor=white)](.python-version)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#quick-start)
 [![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
 [![Linter: Ruff](https://img.shields.io/badge/linter-ruff-D7FF64)](https://github.com/astral-sh/ruff)
@@ -37,7 +37,7 @@ The monitor scans again five seconds after each scan ends. A scan usually takes 
 
 ## Quick start
 
-You need Linux, Python 3.14, the light on a USB port, and Claude Code, Codex or both. The monitor skips a profile folder that does not exist.
+You need Linux, Python 3.15, the light on a USB port, and Claude Code, Codex or both. The monitor skips a profile folder that does not exist.
 The monitor never starts by itself, also not after a reboot. You start it when you want it.
 
 1. Check that Linux sees the light. Look for `Cleware GmbH USB-Ampel` in the output.
@@ -62,7 +62,7 @@ The monitor never starts by itself, also not after a reboot. You start it when y
 3. Install the monitor's one dependency from a clone or an unpacked [release](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest).
 
    ```sh
-   python3.14 -m venv .venv
+   python3.15 -m venv .venv
    .venv/bin/python -m pip install -r requirements-monitor.txt
    ```
 
@@ -175,8 +175,8 @@ The light is a Cleware USB-Ampel (`0d50:0008`) with red, yellow and green channe
 ## Build and test
 
 Run `./localPipeline.sh` from a clean clone. It stops at the first failure and prints `==> All checks passed` at the end.
-You need Python 3.14.11 (see `.python-version`), Git, curl, tar and systemd 254 or later for `udevadm verify`.
-Set `PYTHON` when `python3` is another version, for example `PYTHON=python3.14 ./localPipeline.sh`.
+You need Python 3.15.3 (see `.python-version`), Git, curl, tar and systemd 254 or later for `udevadm verify`.
+Set `PYTHON` when `python3` is another version, for example `PYTHON=python3.15 ./localPipeline.sh`.
 No secrets are needed. The script runs these steps in order. [localPipeline.sh](localPipeline.sh) is the reference.
 
 1. Check the Python version. Build `.venv` with the pinned tools when `.python-version` or a requirements file changes. Delete `.venv` to force a rebuild.

@@ -26,7 +26,7 @@ The attached light reports the requested steady channel states after the user gr
 Choose one Linux source distribution for all supported CPU architectures.
 The manual controller uses only the standard library. The monitor also needs `websockets`.
 Use GNU GPL v3 or later for the source.
-Use Python 3.14 for the verification and release pipeline.
+Use Python 3.15 for the verification and release pipeline.
 
 ## Chronological status
 
@@ -69,7 +69,7 @@ The live `cycle` command reached the correct device path. Linux denied access be
 
 ## CI and release decisions
 
-Use one Linux archive for Python 3.14. Build and verify it with the version in
+Use one Linux archive for Python 3.15. Build and verify it with the version in
 `.python-version`. The distro supplies the kernel HID driver.
 The archive contains the controller, license and user documentation. Manual control uses the standard library. The optional monitor uses the pinned WebSocket dependency.
 The dependency lock contains the development and lint tools. The release does not ship them.
@@ -102,7 +102,7 @@ On 2026-12-09 the mutation gate added mutmut 3.10.0, pytest 9.2.0 and their depe
 
 | Deferred update | Blocker | Check to retry |
 | --- | --- | --- |
-| Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | In a temporary directory, run `python3 -m pip download --only-binary=:all: --python-version 3.15.3 pyjson5==2.0.1`. Retry the interpreter upgrade once a wheel is available. |
+| Python 3.14.11 to 3.15.3 | `pyjson5` 2.0.1 has no CPython 3.15 wheel. `pymarkdownlnt` needs it through `application-properties`. The pipeline installs binary wheels only. | In a temporary directory, run `python3 -m pip download --only-binary=:all: --python-version 3.15.3 pyjson5==2.0.1`. Retry the interpreter upgrade once a wheel is available. Resolved on 2026-12-21: `pyjson5` 2.1.0 ships CPython 3.15 wheels, and the pipeline moved to Python 3.15.3. |
 
 ## Maintenance on 2026-12-11
 

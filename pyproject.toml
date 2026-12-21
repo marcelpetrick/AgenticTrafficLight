@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 [tool.black]
-target-version = ["py314"]
+target-version = ["py315"]
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E4", "E7", "E9", "EXE", "F", "I", "SIM"]
