@@ -148,7 +148,7 @@ After v0.7.0, the owner ran the full repository maintenance cycle under USB-03.
 
 The owner asked to work around MD-01 instead of accepting the warning (USB-03).
 A `gh-pages` branch was checked first and rejected. GitHub builds branch-based Pages with its own workflow, and that workflow also runs `actions/deploy-pages` v5. Its log in another repository showed the same DEP0040 warning.
-CI now uploads `reports/site` as an artifact. The `publish` job commits it to the `quality-metrics` branch, and the badges read it through `raw.githubusercontent.com`.
+CI now uploads `reports/site` as an artifact. The `publish` job downloads it with the `gh` CLI, because `actions/download-artifact` v8.0.2 prints a Node DEP0005 warning. It commits it to the `quality-metrics` branch, and the badges read it through `raw.githubusercontent.com`.
 Trade-off: `publish` needs `contents: write`, and the branch keeps one generated commit per green `master` push. `master` gets no generated commits.
 Acceptance check: the `master` workflow runs `publish` with no warning annotation, and Shields.io renders the three metric badges from the branch.
 
@@ -166,6 +166,7 @@ Acceptance check: the `master` workflow runs `publish` with no warning annotatio
 | `9c69593609137d4fb0609b1b8c21ae09d48fb72a126c68733a3c93e3d3b4bdcd` | USB-03 | Only the edge order and boundary title changed. Mermaid CLI 12.2.0 rendered the view with no label overlap. Every relationship is unchanged. |
 | `f27a512bbf6dfa529634bf1c64aad2f70ad04926afa86e694a05ee48102b41e3` | USB-03 | The first 3.15.3 run failed one CLI error test on the new argparse hint. After the test update, the clean clone and the branch workflow passed. |
 | `71503934114296398b78d198825d459dfa0a04b842e5cc8ef28259bc0f90f44a` | USB-03 | The quality site test failed first on the missing README.md, then passed. actionlint, yamllint and the full pipeline passed. Shields.io rendered the badges from the new branch. The removed Pages job was the only use of `actions/deploy-pages`. |
+| `161a381ebb57a407b0994783b5d07ad36d27e66c887cb7556b0b9f006e4f140e` | USB-03 | The [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/50818979161) passed and `publish` updated the branch. Its log showed a DEP0005 warning from `actions/download-artifact`. The next commit downloads with `gh` instead. |
 
 The clean clone used Python 3.14.10 and installed all 22 pinned development dependencies.
 The coverage gate counted 64 of 64 executable lines. The unit suite detected all six deliberate mutations.
