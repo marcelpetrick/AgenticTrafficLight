@@ -165,6 +165,7 @@ Acceptance check: the `master` workflow runs `publish` with no warning annotatio
 | `89463d3f106cfa1bb064c968873c02595061223a98e08da5b493843fdb189b2e` | USB-03 | The pin updates passed the full pipeline on Python 3.14.11. `pip check` passed on 3.15.3 and found no new transitive dependencies. Coverage and mutation score stayed at baseline. |
 | `9c69593609137d4fb0609b1b8c21ae09d48fb72a126c68733a3c93e3d3b4bdcd` | USB-03 | Only the edge order and boundary title changed. Mermaid CLI 12.2.0 rendered the view with no label overlap. Every relationship is unchanged. |
 | `f27a512bbf6dfa529634bf1c64aad2f70ad04926afa86e694a05ee48102b41e3` | USB-03 | The first 3.15.3 run failed one CLI error test on the new argparse hint. After the test update, the clean clone and the branch workflow passed. |
+| `71503934114296398b78d198825d459dfa0a04b842e5cc8ef28259bc0f90f44a` | USB-03 | The quality site test failed first on the missing README.md, then passed. actionlint, yamllint and the full pipeline passed. Shields.io rendered the badges from the new branch. The removed Pages job was the only use of `actions/deploy-pages`. |
 
 The clean clone used Python 3.14.10 and installed all 22 pinned development dependencies.
 The coverage gate counted 64 of 64 executable lines. The unit suite detected all six deliberate mutations.
