@@ -24,6 +24,7 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 13 | USB-03 | Run the 2026-12-09 maintenance cycle and release it as v0.6.1. | Python 3.14.11, a mutmut gate at 98.83% or more, measured badges from GitHub Pages, and a green release. | Done: see [quality gates](quality.md) and [v0.6.1](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.1). |
 | 14 | USB-03, USB-07 | Verify the mutation baseline, deploy the latest verified archive locally, and prepare v0.6.2. | Pass the clean-checkout pipeline and the tag build. Verify the public release assets and confirm one local monitor can write to the light. | v0.6.1 deployed and verified locally. [v0.6.2](https://github.com/marcelpetrick/AgenticTrafficLight/releases/tag/v0.6.2) published with all four verified assets. |
 | 15 | USB-03 | Update the tool pins and release v0.6.4 from `master`. | Pass the clean-clone maintenance checks, keep 100% line and branch coverage, and verify the tag workflow and four public assets. | See [the maintenance record](requirements.md#maintenance-on-2026-12-11) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
+| 16 | USB-03 | Update all pins, move to Python 3.15.3 and release v0.7.0. | Pass the clean-clone pipeline on Python 3.15.3 and the tag workflow, and verify the four public assets. | See [the maintenance record](requirements.md#maintenance-on-2026-12-21) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
 
 ## Decisions
 

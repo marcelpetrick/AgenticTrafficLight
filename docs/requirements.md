@@ -118,6 +118,19 @@ The clean-clone maintenance checks with Python 3.14.11 and Ruff 0.17.7 passed 11
 The archive passed both the packaged CLI smoke check and SHA-256 verification.
 To reproduce the coverage and release checks, run the pipeline described in [Build and test](../README.md#build-and-test).
 
+## Maintenance on 2026-12-21
+
+The owner asked for all open work to be finished, pushed and released under USB-03.
+
+The dependency review checked every PyPI pin, the pinned Actions and the binary tools against their upstream releases.
+Nine PyPI pins and `actions/upload-pages-artifact` v5.0.1 had stable updates. All were applied.
+`pyjson5` 2.1.0 ships CPython 3.15 wheels, so the pipeline moved to Python 3.15.3 and MD-02 is closed.
+Python 3.15 argparse adds a closest-choice hint to invalid-choice errors. The CLI error test expects the new message.
+The release is v0.7.0. The supported Python series changed, so the minor version goes up.
+
+The clean-clone pipeline on Python 3.15.3 passed 119 tests, covered all 378 executable lines and 122 branches, and killed 1018 of 1030 mutants (98.83%, the baseline).
+The [branch workflow](https://github.com/marcelpetrick/AgenticTrafficLight/actions/runs/50765372150) passed. MD-01 still applies.
+
 ## Commit review
 
 | Commit | Requirement | Findings and evidence |
@@ -128,6 +141,8 @@ To reproduce the coverage and release checks, run the pipeline described in [Bui
 | `fdea77dc41baf25ae0cf72027f02286061612fbd` | USB-02 | The live input reports confirm the requested steady states. The flash interval needs visual confirmation. |
 | `281737ae2ce2ea2d5c5ceda4d05d91cbd6d12e52` | USB-04 | Rule simulation matched the light only. The clean clone passed the rule and workflow checks. The archive contained the rule and its checksum matched. |
 | `2c969e5dbd9125f6dd975409424f74e0cb5c613ac121584ec1a118738100064c` | USB-03 | The Ruff update passed lint, format, dependency and archive checks in an isolated clone. All 119 tests passed at the baseline line and branch coverage. |
+| `89463d3f106cfa1bb064c968873c02595061223a98e08da5b493843fdb189b2e` | USB-03 | The pin updates passed the full pipeline on Python 3.14.11. `pip check` passed on 3.15.3 and found no new transitive dependencies. Coverage and mutation score stayed at baseline. |
+| `f27a512bbf6dfa529634bf1c64aad2f70ad04926afa86e694a05ee48102b41e3` | USB-03 | The first 3.15.3 run failed one CLI error test on the new argparse hint. After the test update, the clean clone and the branch workflow passed. |
 
 The clean clone used Python 3.14.10 and installed all 22 pinned development dependencies.
 The coverage gate counted 64 of 64 executable lines. The unit suite detected all six deliberate mutations.
