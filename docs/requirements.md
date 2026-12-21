@@ -144,6 +144,14 @@ After v0.7.0, the owner ran the full repository maintenance cycle under USB-03.
 5. Dependabot: alerts are on and GitHub lists no alert, pull request or issue.
 6. Gates: 100% of lines and branches, and 1018 of 1030 mutants killed (98.83%). Both match the baseline.
 
+## Badge publishing on 2026-12-21
+
+The owner asked to work around MD-01 instead of accepting the warning (USB-03).
+A `gh-pages` branch was checked first and rejected. GitHub builds branch-based Pages with its own workflow, and that workflow also runs `actions/deploy-pages` v5. Its log in another repository showed the same DEP0040 warning.
+CI now uploads `reports/site` as an artifact. The `publish` job commits it to the `quality-metrics` branch, and the badges read it through `raw.githubusercontent.com`.
+Trade-off: `publish` needs `contents: write`, and the branch keeps one generated commit per green `master` push. `master` gets no generated commits.
+Acceptance check: the `master` workflow runs `publish` with no warning annotation, and Shields.io renders the three metric badges from the branch.
+
 ## Commit review
 
 | Commit | Requirement | Findings and evidence |

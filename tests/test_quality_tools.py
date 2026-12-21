@@ -85,7 +85,7 @@ class MutationScoreTest(unittest.TestCase):
 
 
 class QualitySiteTest(unittest.TestCase):
-    def test_builds_one_endpoint_per_metric_and_an_index(self):
+    def test_builds_one_endpoint_per_metric_and_a_readme(self):
         coverage = {
             "lines": {"covered": 378, "total": 378, "percent": 100.0},
             "branches": {"covered": 121, "total": 122, "percent": 99.18},
@@ -117,10 +117,13 @@ class QualitySiteTest(unittest.TestCase):
             self.assertEqual(
                 (branch["message"], branch["color"]), ("99.18%", "brightgreen")
             )
-            page = (site / "index.html").read_text(encoding="utf-8")
-        self.assertIn("<code>abc123</code>", page)
-        self.assertIn("<td>Branch coverage</td><td>121/122</td><td>99.18%</td>", page)
-        self.assertIn("survived &lt;&amp;&gt;", page)
+            page = (site / "README.md").read_text(encoding="utf-8")
+            self.assertFalse((site / "index.html").exists())
+        # GitHub shows README.md when someone opens the quality-metrics branch.
+        self.assertIn("Measured by CI on commit `abc123`.", page)
+        self.assertIn("| Branch coverage | 121/122 | 99.18% |", page)
+        # Mutant lines go in a code block, so Markdown cannot change them.
+        self.assertIn("```text\nagent_status.x_main__mutmut_1: survived <&>\n```", page)
 
     def test_colors_follow_the_score(self):
         for percent, expected in (

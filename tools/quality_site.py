@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Build the quality evidence site that CI publishes to GitHub Pages.
+"""Build the quality evidence that CI publishes to the quality-metrics branch.
 
 Read reports/coverage.json and reports/mutation.json. Write a Shields.io
-endpoint file for each README metric badge and an index page with the counts.
+endpoint file for each README metric badge and a README.md with the counts.
 """
 
-import html
 import json
 import os
 import subprocess
@@ -70,22 +69,18 @@ def build(coverage, mutation, sha, site):
         ("Mutation score", mutation["killed"], mutation["total"], mutation["score"]),
     ]
     table = "".join(
-        f"<tr><td>{name}</td><td>{done}/{total}</td><td>{percent:.2f}%</td></tr>"
+        f"| {name} | {done}/{total} | {percent:.2f}% |\n"
         for name, done, total, percent in rows
     )
-    survivors = "".join(
-        f"<li><code>{html.escape(line)}</code></li>" for line in mutation["not_killed"]
-    )
-    (site / "index.html").write_text(
-        "<!doctype html><html lang=en><meta charset=utf-8>"
-        "<title>Agentic Traffic Light quality</title>"
-        "<h1>Agentic Traffic Light quality</h1>"
-        f"<p>Measured by CI on commit <code>{html.escape(sha)}</code>.</p>"
-        "<table><tr><th>Check</th><th>Count</th><th>Score</th></tr>"
-        f"{table}</table>"
-        "<h2>Mutants not killed</h2>"
-        "<p>docs/quality.md explains why each one is equivalent.</p>"
-        f"<ul>{survivors}</ul></html>\n",
+    survivors = "".join(f"{line}\n" for line in mutation["not_killed"])
+    (site / "README.md").write_text(
+        "# Agentic Traffic Light quality\n\n"
+        f"Measured by CI on commit `{sha}`.\n\n"
+        "| Check | Count | Score |\n| --- | --- | --- |\n"
+        f"{table}\n"
+        "## Mutants not killed\n\n"
+        "docs/quality.md on master explains why each one is equivalent.\n\n"
+        f"```text\n{survivors}```\n",
         encoding="utf-8",
     )
     return badges

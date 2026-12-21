@@ -3,9 +3,9 @@
 [![Pipeline status](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/marcelpetrick/AgenticTrafficLight/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/marcelpetrick/AgenticTrafficLight?sort=semver)](https://github.com/marcelpetrick/AgenticTrafficLight/releases/latest)
-[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fline-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
-[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fbranch-coverage.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
-[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fmarcelpetrick.github.io%2FAgenticTrafficLight%2Fbadges%2Fmutation-score.json)](https://marcelpetrick.github.io/AgenticTrafficLight/)
+[![Line coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FAgenticTrafficLight%2Fquality-metrics%2Fbadges%2Fline-coverage.json)](https://github.com/marcelpetrick/AgenticTrafficLight/tree/quality-metrics)
+[![Branch coverage](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FAgenticTrafficLight%2Fquality-metrics%2Fbadges%2Fbranch-coverage.json)](https://github.com/marcelpetrick/AgenticTrafficLight/tree/quality-metrics)
+[![Mutation score](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmarcelpetrick%2FAgenticTrafficLight%2Fquality-metrics%2Fbadges%2Fmutation-score.json)](https://github.com/marcelpetrick/AgenticTrafficLight/tree/quality-metrics)
 [![Python 3.15.3](https://img.shields.io/badge/python-3.15.3-3776AB?logo=python&logoColor=white)](.python-version)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-FCC624?logo=linux&logoColor=black)](#quick-start)
 [![Code style: Black](https://img.shields.io/badge/code%20style-black-000000)](https://github.com/psf/black)
@@ -184,7 +184,7 @@ No secrets are needed. The script runs these steps in order. [localPipeline.sh](
 3. Lint and format: Ruff, Black, PyMarkdown, yamllint, ShellCheck on every tracked `*.sh`, actionlint, `udevadm verify` and the README Python badge. Then check that the [project history chart](#project-history) matches `HEAD`.
 4. Run the tests under coverage. The gate needs 100 % of lines and 100 % of branches.
 5. Run the mutation checks. Every hand-written mutant must fail the tests. mutmut must reach the minimum score in `tools/mutation_score.py`.
-6. Build the quality evidence site in `reports/site`.
+6. Build the quality report and badge files in `reports/site`.
 7. Build the release archive and check its checksums.
 
 The tests check reports without a USB device. The release build runs the packaged command and checks the missing-device error.
@@ -192,7 +192,7 @@ The build writes a Linux source archive, SHA-256 checksums, an SPDX SBOM and a c
 The build takes its version from `__version__` in `agent_status.py`. A release tag must match it. For a release, use the version and the steps in the [work record](docs/requirements.md#ci-and-release-decisions).
 The workflow `.github/workflows/ci.yml` runs `localPipeline.sh` on every push and pull request.
 It also runs actionlint on its YAML and embedded shell commands.
-On `master`, CI publishes the measured coverage and mutation score to [GitHub Pages](https://marcelpetrick.github.io/AgenticTrafficLight/). The coverage and mutation badges show those values.
+On `master`, CI commits the measured coverage and mutation score to the [`quality-metrics` branch](https://github.com/marcelpetrick/AgenticTrafficLight/tree/quality-metrics). The coverage and mutation badges show those values.
 See [quality gates](docs/quality.md) for the baselines and the accepted mutants.
 See the [architecture](docs/architecture.md) and [work record](docs/requirements.md).
 

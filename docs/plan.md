@@ -27,6 +27,7 @@ A step is done when its check passes in `./localPipeline.sh` or on GitHub.
 | 16 | USB-03 | Update all pins, move to Python 3.15.3 and release v0.7.0. | Pass the clean-clone pipeline on Python 3.15.3 and the tag workflow, and verify the four public assets. | See [the maintenance record](requirements.md#maintenance-on-2026-12-21) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
 | 17 | USB-03 | Run the full repository maintenance cycle and release v0.7.1. | Dependencies current, all Markdown links and Mermaid views verified, Dependabot clean, gates green, and the tag workflow verified. | See [the maintenance record](requirements.md#maintenance-cycle-on-2026-12-21) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
 | 18 | USB-08 | Add the project history chart and release v0.7.2. | `tools/history_chart.py --check` passes locally and in CI, and the tag workflow publishes four assets. | See [Project history](../README.md#project-history) and [GitHub releases](https://github.com/marcelpetrick/AgenticTrafficLight/releases). |
+| 19 | USB-03 | Publish the badge metrics without GitHub Pages and release v0.7.3. | No CI job uses `actions/deploy-pages`, the `publish` job updates the `quality-metrics` branch, and the three metric badges load from it. | See [published metrics](quality.md#published-metrics) and [MD-01](maintenance-deferrals.md). |
 
 ## Decisions
 

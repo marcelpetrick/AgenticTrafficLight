@@ -56,11 +56,11 @@ When the score rises, raise `MINIMUM_SCORE` in the same commit.
 
 ## Published metrics
 
-CI publishes the measured values from `master` to GitHub Pages at <https://marcelpetrick.github.io/AgenticTrafficLight/>.
-The page lists the counts, the commit, and every mutant that was not killed.
-The README badges read the Shields.io endpoint files in `badges/` on that site, so they show the last measured values, not targets.
-CI never commits to `master` to update them.
+After each green push to `master`, the CI `publish` job commits the measured values to the [`quality-metrics` branch](https://github.com/marcelpetrick/AgenticTrafficLight/tree/quality-metrics).
+Its README.md lists the counts, the commit, and every mutant that was not killed.
+The README badges read the Shields.io endpoint files in `badges/` on that branch, so they show the last measured values, not targets.
+CI never commits to `master` to update them. GitHub caches raw files for up to 5 minutes, so a badge can lag a push by that long.
 
 `tools/check_coverage.py` writes `reports/coverage.json`, `tools/mutation_score.py` writes `reports/mutation.json`, and `tools/quality_site.py` builds `reports/site` from both.
-To check the site locally, run the pipeline and open `reports/site/index.html`.
-The deploy step prints an upstream warning. See [MD-01](maintenance-deferrals.md).
+To check the report locally, run the pipeline and open `reports/site/README.md`.
+Until v0.7.2, GitHub Pages served these files. Its deploy action printed a warning, so v0.7.3 moved them to the branch. See [MD-01](maintenance-deferrals.md).

@@ -32,30 +32,46 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: ./localPipeline.sh
-      - name: Keep the quality evidence for GitHub Pages
+      - name: Keep the quality evidence for the quality-metrics branch
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf  # v5.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
+          name: quality-metrics
           path: reports/site
+          if-no-files-found: error
+          retention-days: 1
 
   # Publish the measured coverage and mutation score for the README badges.
-  # Pages serves them, so CI never commits to master.
-  pages:
+  # CI commits them to the quality-metrics branch, never to master.
+  # Shields.io reads the badge files from that branch.
+  publish:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     needs: check
     runs-on: ubuntu-24.04
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      contents: write
     concurrency:
-      group: pages
+      group: quality-metrics
       cancel-in-progress: false
     steps:
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: quality-metrics
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: quality-metrics
+          path: ${{ runner.temp }}/site
+      - name: Commit the measured values to quality-metrics
+        env:
+          SITE: ${{ runner.temp }}/site
+        run: |
+          git rm --quiet -r --ignore-unmatch .
+          cp -R "$SITE"/. .
+          git add --all
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit --quiet -m "chore(quality): measure $GITHUB_SHA (USB-03)"
+          git push origin HEAD:quality-metrics
 
   release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
